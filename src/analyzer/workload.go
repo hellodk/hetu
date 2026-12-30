@@ -29,6 +29,7 @@ type WorkloadHandler struct {
 	restConfig      *rest.Config
 	execAllowedCmds []string
 	protectedNS     []string
+	auditSink       func(actor, action, resource string, details map[string]any)
 }
 
 // NewWorkloadHandler creates a handler from the supplied clients.

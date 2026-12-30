@@ -1992,7 +1992,11 @@ func (a *Analyzer) serveAPI() {
 	}
 	if a.agentHarness != nil {
 		a.agentHarness.RegisterRoutes(mux)
-		a.agentHarness.RegisterMCPRoutes(mux)
+		a.agentHarness.RegisterMCPRoutes(mux, func(tool, tier string, args map[string]any) {
+			if a.pgPersister != nil {
+				a.pgPersister.RecordAudit(context.Background(), "mcp", "tool.call", tool, map[string]any{"tier": tier, "args": args})
+			}
+		})
 	}
 	a.pgPersister.RegisterRoutes(mux)
 	a.alertDispatch.RegisterRoutes(mux)
@@ -3269,6 +3273,22 @@ func main() {
 		}
 	}()
 	analyzer.correlator.onNewIncident = func(incidentID int64) {
+		inc := analyzer.correlator.GetIncident(incidentID)
+		if inc != nil {
+			if inc.Severity == "critical" || inc.Severity == "high" {
+				go func() {
+					actx, acancel := context.WithTimeout(context.Background(), 10*time.Second)
+					defer acancel()
+					_ = analyzer.alertDispatch.Dispatch(actx, inc.Severity, fmt.Sprintf("INC-%d", inc.ID), inc.Summary)
+				}()
+			}
+			if analyzer.pgPersister != nil {
+				go analyzer.pgPersister.RecordAudit(context.Background(), "correlator", "incident.created", fmt.Sprintf("INC-%d", inc.ID), map[string]any{
+					"severity": inc.Severity,
+					"summary":  inc.Summary,
+				})
+			}
+		}
 		select {
 		case rcaQueue <- incidentID:
 		default:
@@ -3417,6 +3437,11 @@ func main() {
 	if analyzer.pgPersister != nil {
 		analyzer.pgPersister.RestoreAll(ctx, analyzer)
 		analyzer.pgPersister.StartLoop(ctx, analyzer)
+		if analyzer.workloadHandler != nil {
+			analyzer.workloadHandler.auditSink = func(actor, action, resource string, details map[string]any) {
+				analyzer.pgPersister.RecordAudit(context.Background(), actor, action, resource, details)
+			}
+		}
 	}
 
 	// Start analyzer

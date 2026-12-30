@@ -72,6 +72,11 @@ services:
       - QDRANT_EMBED_MODEL=${QDRANT_EMBED_MODEL:-nomic-embed-text}
       # PostgreSQL persistence across container restarts and updates
       - DATABASE_URL=${DATABASE_URL:-postgres://${POSTGRES_USER:-hetu}:${POSTGRES_PASSWORD:-hetu}@postgres:5432/${POSTGRES_DB:-hetu}?sslmode=disable}
+      # API auth token (strongly recommended outside localhost/VPN)
+      - HETU_API_TOKEN=${HETU_API_TOKEN:-}
+      # Outbound alerting webhooks (fired automatically on high/critical incidents)
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
       # Prometheus (optional — enables metric enrichment in RCA prompts)
       - PROMETHEUS_URL=${PROMETHEUS_URL:-}
     volumes:

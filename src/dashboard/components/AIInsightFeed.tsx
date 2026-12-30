@@ -72,7 +72,9 @@ async function fetchInsights(): Promise<Insight[]> {
         timestamp: f.detectedAt,
       })
     }
-  } catch {}
+  } catch (err) {
+    console.warn('AIInsightFeed: security findings fetch failed', err)
+  }
 
   // Anomalies
   try {
@@ -88,7 +90,9 @@ async function fetchInsights(): Promise<Insight[]> {
         timestamp: a.detectedAt,
       })
     }
-  } catch {}
+  } catch (err) {
+    console.warn('AIInsightFeed: anomalies fetch failed', err)
+  }
 
   // Optimization recommendations (top by savings)
   try {
@@ -107,7 +111,9 @@ async function fetchInsights(): Promise<Insight[]> {
         timestamp: r.createdAt,
       })
     }
-  } catch {}
+  } catch (err) {
+    console.warn('AIInsightFeed: recommendations fetch failed', err)
+  }
 
   // Pod health issues
   try {
@@ -124,7 +130,9 @@ async function fetchInsights(): Promise<Insight[]> {
         metadata: `${cat.count} affected`,
       })
     }
-  } catch {}
+  } catch (err) {
+    console.warn('AIInsightFeed: pod health fetch failed', err)
+  }
 
   // Error groups (top 3 by count)
   try {
@@ -141,7 +149,9 @@ async function fetchInsights(): Promise<Insight[]> {
         timestamp: g.lastSeen,
       })
     }
-  } catch {}
+  } catch (err) {
+    console.warn('AIInsightFeed: error groups fetch failed', err)
+  }
 
   // Sort by severity then recency
   const sevOrder: Record<string, number> = { critical: 5, security: 4, anomaly: 3, warning: 2, opportunity: 1, info: 0 }

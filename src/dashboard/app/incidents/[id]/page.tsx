@@ -130,10 +130,10 @@ function streamRCA(
   }
 
   es.addEventListener('running', (e: MessageEvent) => {
-    try { onPhase((JSON.parse(e.data) as { phase: string }).phase) } catch {}
+    try { onPhase((JSON.parse(e.data) as { phase: string }).phase) } catch (err) { console.warn('RCA stream phase parse failed', err) }
   })
   es.addEventListener('complete', (e: MessageEvent) => {
-    try { onComplete(JSON.parse(e.data) as RCAReport) } catch {}
+    try { onComplete(JSON.parse(e.data) as RCAReport) } catch (err) { console.warn('RCA stream complete parse failed', err) }
     cleanup()
   })
   es.addEventListener('error', () => cleanup())
@@ -178,14 +178,18 @@ export default function IncidentDetailPage() {
         const parsed = JSON.parse(stored) as ChatMessage[]
         if (Array.isArray(parsed) && parsed.length > 0) setChatHistory(parsed)
       }
-    } catch {}
+    } catch (err) {
+      console.warn('Failed to restore incident chat history', err)
+    }
   }, [id])
 
   // Restore the multi-turn conversation id so follow-ups keep server-side context.
   useEffect(() => {
     try {
       convIdRef.current = localStorage.getItem(`incident-chat-conv-${id}`)
-    } catch {}
+    } catch (err) {
+      console.warn('Failed to restore incident chat conversation id', err)
+    }
   }, [id])
 
   // Cancel any in-flight chat stream on unmount or incident change.
@@ -201,7 +205,9 @@ export default function IncidentDetailPage() {
     if (chatHistory.length === 0) return
     try {
       localStorage.setItem(`incident-chat-${id}`, JSON.stringify(chatHistory.slice(-50)))
-    } catch {}
+    } catch (err) {
+      console.warn('Failed to persist incident chat history', err)
+    }
   }, [chatHistory, id])
 
   useEffect(() => {

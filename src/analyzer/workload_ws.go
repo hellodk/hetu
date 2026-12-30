@@ -401,7 +401,16 @@ func (h *WorkloadHandler) writeAudit(actor, action string, target, request map[s
 		Any("request", request).
 		Str("result", result).
 		Msg("audit")
-	// TODO: write to Postgres audit_log table when store is wired
+	if h.auditSink != nil {
+		res := "workload"
+		if ns, ok := target["namespace"].(string); ok && ns != "" {
+			res = ns
+			if name, ok := target["name"].(string); ok && name != "" {
+				res = ns + "/" + name
+			}
+		}
+		h.auditSink(actor, action, res, map[string]any{"target": target, "request": request, "result": result})
+	}
 }
 
 func gvrFromAction(req actionRequest) schema.GroupVersionResource {
