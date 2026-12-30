@@ -2,7 +2,7 @@ services:
 
   # ── Vector store ──────────────────────────────────────────────────────────
   qdrant:
-    image: qdrant/qdrant:v1.9.0
+    image: qdrant/qdrant:v1.21.0
     container_name: hetu-qdrant
     ports:
       - "${QDRANT_PORT:-6333}:6333"   # REST API
@@ -11,7 +11,7 @@ services:
       - qdrant_storage:/qdrant/storage
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:6333/health || exit 1"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -27,7 +27,7 @@ services:
       - "${COLLECTOR_PORT:-18080}:8080"
       - "${COLLECTOR_METRICS_PORT:-19090}:9090"
     environment:
-      - KUBECONFIG_PATH=/kubeconfig
+      - KUBECONFIG=/kubeconfig
       - LOG_LEVEL=${LOG_LEVEL:-info}
       # Pod log streaming subsystem (set to "true" to enable)
       - ENABLE_PODLOGS=${ENABLE_PODLOGS:-true}
@@ -53,6 +53,11 @@ services:
       - "${ANALYZER_PORT:-18081}:8081"
       - "${ANALYZER_METRICS_PORT:-19091}:9091"
     environment:
+      - API_PORT=8081
+      - METRICS_PORT=9091
+      - KUBECONFIG=/kubeconfig
+      - CI_CONFIG_OVERRIDE=/data/hetu/runtime.yaml
+      - HETU_SETUP_TOKEN_FILE=/data/hetu/initialAdminToken
       - COLLECTOR_URL=http://collector:8080
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - PROFILE=${PROFILE:-live}
@@ -67,6 +72,9 @@ services:
       - QDRANT_EMBED_MODEL=${QDRANT_EMBED_MODEL:-nomic-embed-text}
       # Prometheus (optional — enables metric enrichment in RCA prompts)
       - PROMETHEUS_URL=${PROMETHEUS_URL:-}
+    volumes:
+      - analyzer_config:/data/hetu
+      - ${KUBECONFIG:-~/.kube/config}:/kubeconfig:ro
     depends_on:
       qdrant:
         condition: service_healthy
@@ -90,19 +98,8 @@ services:
       - analyzer
     restart: unless-stopped
 
-  # ── Redis (shared cache/store) ────────────────────────────────────────────
-  redis:
-    image: redis:7.2-alpine
-    container_name: hetu-redis
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-
 volumes:
   qdrant_storage:
     name: hetu-qdrant-storage
+  analyzer_config:
+    name: hetu-analyzer-config

@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 # BUILD_TAGS: set to "nolblogs" to exclude AWS SDK and reduce binary size by ~7 MB
 ARG BUILD_TAGS=""
@@ -19,7 +19,6 @@ COPY src/collector/ ./src/collector/
 WORKDIR /app/src/collector
 # VERSION comes from the repo VERSION file via --build-arg (scripts/ci).
 ARG VERSION=dev
-RUN GOWORK=off go mod tidy 2>/dev/null || true
 RUN GOWORK=off CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -tags "${BUILD_TAGS}" \
     -ldflags="-w -s -X main.version=${VERSION}" \

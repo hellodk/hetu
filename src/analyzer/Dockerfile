@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
@@ -21,10 +21,14 @@ RUN GOWORK=off CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags="-w -s -X main.version=${VERSION}" \
     -o /analyzer .
 
+# Create a writable config directory for non-root runtime user (65534:65534)
+RUN mkdir -p /data/hetu && chown 65534:65534 /data/hetu
+
 # Runtime stage
 FROM scratch
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=builder --chown=65534:65534 /data/hetu /data/hetu
 COPY --from=builder /analyzer /analyzer
 
 USER 65534:65534
