@@ -72,8 +72,18 @@ services:
       - QDRANT_EMBED_MODEL=${QDRANT_EMBED_MODEL:-nomic-embed-text}
       # PostgreSQL persistence across container restarts and updates
       - DATABASE_URL=${DATABASE_URL:-postgres://${POSTGRES_USER:-hetu}:${POSTGRES_PASSWORD:-hetu}@postgres:5432/${POSTGRES_DB:-hetu}?sslmode=disable}
-      # API auth token (strongly recommended outside localhost/VPN)
+      # API auth (Bearer token and/or Keycloak OIDC e.g. http://keycloak.local:5080/realms/hetu)
       - HETU_API_TOKEN=${HETU_API_TOKEN:-}
+      - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:-}
+      - OIDC_AUDIENCE=${OIDC_AUDIENCE:-}
+      # AWS read-only correlation & FinOps (activate on EKS/IRSA or with AWS_ROLE_ARN)
+      - AWS_CORRELATION_ENABLED=${AWS_CORRELATION_ENABLED:-false}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ROLE_ARN=${AWS_ROLE_ARN:-}
+      - AWS_CLOUDTRAIL_TRAIL=${AWS_CLOUDTRAIL_TRAIL:-}
+      - AWS_CLOUDWATCH_LOG_GROUP=${AWS_CLOUDWATCH_LOG_GROUP:-}
+      - AWS_VPC_FLOW_LOG_GROUP=${AWS_VPC_FLOW_LOG_GROUP:-}
+      - AWS_COST_EXPLORER_ENABLED=${AWS_COST_EXPLORER_ENABLED:-false}
       # Outbound alerting webhooks (fired automatically on high/critical incidents)
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
