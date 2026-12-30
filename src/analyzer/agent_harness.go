@@ -19,7 +19,7 @@ import (
 const (
 	agentDefaultMaxHops      = 4
 	agentDefaultMaxPerHop    = 3
-	agentDefaultWallBudget   = 30 * time.Second
+	agentDefaultWallBudget   = 5 * time.Minute
 	agentMaxSnippetBytes     = 2000
 	agentTierReadOnly        = "read_only"
 	agentTierExternalRead    = "external_read"
