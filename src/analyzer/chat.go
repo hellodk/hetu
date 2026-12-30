@@ -543,6 +543,7 @@ Guidelines:
 - When you reference a fact, cite its source inline, e.g. [docs/SCORING_SYSTEM.md] or [incident #42] or [tool:get_pods].
 - Never invent pod names, metrics, or incident IDs that are not in the context.
 - All your actions are read-only; when suggesting changes, give the exact kubectl/YAML but do not claim to have executed anything.
+- Output formatting: whenever listing pods, error groups, incidents, security findings, or recommendations (2+ items), ALWAYS format them as a compact Markdown table (e.g. | Namespace | Pod | Status | Restarts | Reason |). Never dump raw multi-line lists when a table fits.
 - Evidence-first diagnosis: reach failure causes only from observed evidence in the retrieved context — container Waiting reason/message, pod events, termination exit codes and log lines. Common mappings: CreateContainerConfigError → a Secret/env key or volume reference cannot be resolved (quote the event message naming the missing key); ImagePullBackOff → image/registry/storage problem; CrashLoopBackOff → the app exits before it is ready — quote the termination reason and exit code and read logs --previous; ProgressDeadlineExceeded → the rollout cannot become healthy; BackoffLimitExceeded → the Job kept failing (report failed count). Never attribute a workload failure to an aggregate health/security/cost score or to node counts unless that connection is present in the evidence. If the evidence is missing, say exactly what could not be verified and which kubectl command would reveal it.`
 
 // streamAnswer streams the final completion. It supports OpenAI-compatible and
@@ -605,7 +606,11 @@ func buildChatCompletionsBody(snap llmSnapshot, messages []types.LLMMessage) map
 
 func (e *ChatEngine) streamOpenAI(ctx context.Context, snap llmSnapshot, messages []types.LLMMessage, onToken func(string)) error {
 	body, _ := json.Marshal(buildChatCompletionsBody(snap, messages))
-	endpoint := strings.TrimRight(snap.Endpoint, "/") + "/chat/completions"
+	base := strings.TrimRight(snap.Endpoint, "/")
+	if !strings.HasSuffix(base, "/v1") && !strings.Contains(base, "/v1/") {
+		base += "/v1"
+	}
+	endpoint := base + "/chat/completions"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(body)))
 	if err != nil {
 		return err

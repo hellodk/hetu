@@ -62,9 +62,9 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - PROFILE=${PROFILE:-live}
       # LLM — points to Ollama on the host by default
-      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
-      - LLM_ENDPOINT=${LLM_ENDPOINT:-http://host.docker.internal:11434}
-      - LLM_MODEL=${LLM_MODEL:-llama3}
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
+      - LLM_ENDPOINT=${LLM_ENDPOINT:-}
+      - LLM_MODEL=${LLM_MODEL:-}
       - LLM_API_KEY=${LLM_API_KEY:-}
       - DAILY_TOKEN_BUDGET=${DAILY_TOKEN_BUDGET:-0}
       # Qdrant vector store — embedding uses same Ollama server
