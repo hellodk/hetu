@@ -77,6 +77,24 @@ const READ_ONLY_IAM_POLICY = {
       ],
       Resource: '*',
     },
+    {
+      Sid: 'HetuCostBudgetAndFinOpsReadOnly',
+      Effect: 'Allow',
+      Action: [
+        'ce:GetCostAndUsage',
+        'ce:GetCostForecast',
+        'ce:GetDimensionValues',
+        'ce:GetTags',
+        'ce:GetCostCategories',
+        'ce:GetAnomalies',
+        'budgets:ViewBudget',
+        'budgets:DescribeBudgets',
+        'budgets:DescribeBudgetPerformanceHistory',
+        'cur:DescribeReportDefinitions',
+        'pricing:GetProducts',
+      ],
+      Resource: '*',
+    },
   ],
 }
 
@@ -326,6 +344,21 @@ export function TelemetryAndAWSSettings() {
               <code className="font-mono">iam:GetPolicy</code>,{' '}
               <code className="font-mono">iam:GetPolicyVersion</code>,{' '}
               <code className="font-mono">iam:ListInstanceProfiles</code>
+            </li>
+            <li>
+              <strong className="text-cluster-text">Cost, Daily Budget Trends &amp; Top Spends (FinOps, read-only):</strong>{' '}
+              <code className="font-mono">ce:GetCostAndUsage</code>,{' '}
+              <code className="font-mono">ce:GetCostForecast</code>,{' '}
+              <code className="font-mono">ce:GetDimensionValues</code>,{' '}
+              <code className="font-mono">ce:GetTags</code>,{' '}
+              <code className="font-mono">ce:GetCostCategories</code>,{' '}
+              <code className="font-mono">ce:GetAnomalies</code>,{' '}
+              <code className="font-mono">budgets:ViewBudget</code>,{' '}
+              <code className="font-mono">budgets:DescribeBudgets</code>,{' '}
+              <code className="font-mono">budgets:DescribeBudgetPerformanceHistory</code>,{' '}
+              <code className="font-mono">cur:DescribeReportDefinitions</code>,{' '}
+              <code className="font-mono">pricing:GetProducts</code>{' '}
+              <span className="italic">(note: per-service/namespace CPU &amp; memory consumption comes from Prometheus/VictoriaMetrics — no extra AWS permission needed)</span>
             </li>
             <li>
               <strong className="text-cluster-text">AssumeRole / IRSA (optional):</strong>{' '}

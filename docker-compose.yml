@@ -70,6 +70,8 @@ services:
       # Qdrant vector store — embedding uses same Ollama server
       - QDRANT_URL=http://qdrant:6333
       - QDRANT_EMBED_MODEL=${QDRANT_EMBED_MODEL:-nomic-embed-text}
+      # PostgreSQL persistence across container restarts and updates
+      - DATABASE_URL=${DATABASE_URL:-postgres://${POSTGRES_USER:-hetu}:${POSTGRES_PASSWORD:-hetu}@postgres:5432/${POSTGRES_DB:-hetu}?sslmode=disable}
       # Prometheus (optional — enables metric enrichment in RCA prompts)
       - PROMETHEUS_URL=${PROMETHEUS_URL:-}
     volumes:
@@ -78,6 +80,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      postgres:
+        condition: service_healthy
       qdrant:
         condition: service_healthy
       collector:
@@ -100,8 +104,27 @@ services:
       - analyzer
     restart: unless-stopped
 
+  # ── PostgreSQL (Persistent state across Hetu updates) ────────────────────
+  postgres:
+    image: postgres:17-alpine
+    container_name: hetu-postgres
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-hetu}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-hetu}
+      - POSTGRES_DB=${POSTGRES_DB:-hetu}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hetu} -d ${POSTGRES_DB:-hetu}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
 volumes:
   qdrant_storage:
     name: hetu-qdrant-storage
   analyzer_config:
     name: hetu-analyzer-config
+  postgres_data:
+    name: hetu-postgres-data

@@ -149,6 +149,7 @@ type Analyzer struct {
 	kbStore        *KBStore
 	chatEngine     *ChatEngine
 	agentHarness   *AgentHarness
+	pgPersister    *PGPersister
 
 	// Prometheus metrics (custom registry)
 	registry         *prometheus.Registry
@@ -1991,6 +1992,7 @@ func (a *Analyzer) serveAPI() {
 	if a.agentHarness != nil {
 		a.agentHarness.RegisterRoutes(mux)
 	}
+	a.pgPersister.RegisterRoutes(mux)
 
 	// v7 Phase 5: Correlator + RCA routes
 	if a.correlator != nil {
@@ -3403,6 +3405,13 @@ func main() {
 		analyzer.startLLMHealthWatcher(ctx, rcaLLMCfg)
 	}
 
+	// Optional PostgreSQL persistence across restarts and Hetu updates.
+	analyzer.pgPersister = OpenPGPersisterFromEnv(ctx)
+	if analyzer.pgPersister != nil {
+		analyzer.pgPersister.RestoreAll(ctx, analyzer)
+		analyzer.pgPersister.StartLoop(ctx, analyzer)
+	}
+
 	// Start analyzer
 	if err := analyzer.Start(ctx); err != nil {
 		log.Fatal().Err(err).Msg("Failed to start analyzer")
@@ -3415,6 +3424,10 @@ func main() {
 	sig := <-sigCh
 	log.Info().Str("signal", sig.String()).Msg("Received shutdown signal")
 
+	if analyzer.pgPersister != nil {
+		analyzer.pgPersister.SaveAll(context.Background(), analyzer)
+		analyzer.pgPersister.Close()
+	}
 	cancel()
 	analyzer.Stop()
 	log.Info().Msg("Analyzer stopped")

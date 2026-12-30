@@ -233,8 +233,8 @@ func (e *ChatEngine) handleChat(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Warn().Err(err).Msg("chat: synthesis failed")
 		if answer.Len() == 0 {
-			// Deterministic fallback so the operator still gets the gathered data.
-			fb := "I couldn't reach the language model, but here is what I gathered:\n\n" + grounding
+			// Deterministic tabular fallback so the operator gets clean data.
+			fb := "I couldn't reach the language model, but here is what I gathered:\n\n" + formatTabularFallback(req.Message, grounding)
 			answer.WriteString(fb)
 			emit(map[string]any{"type": "token", "content": fb})
 		}
@@ -243,6 +243,100 @@ func (e *ChatEngine) handleChat(w http.ResponseWriter, r *http.Request) {
 
 	e.store.append(convID, chatMsg{Role: "assistant", Content: answer.String(), At: time.Now()})
 	emit(map[string]any{"type": "done", "conversationId": convID})
+}
+
+// formatTabularFallback converts raw tool dumps into clean Markdown tables
+// when the LLM is unreachable, filtering pod lists to unhealthy/restarting pods
+// for troubleshooting questions.
+func formatTabularFallback(question, grounding string) string {
+	qLower := strings.ToLower(question)
+	filterUnhealthy := strings.Contains(qLower, "crash") ||
+		strings.Contains(qLower, "pull") ||
+		strings.Contains(qLower, "pending") ||
+		strings.Contains(qLower, "fail") ||
+		strings.Contains(qLower, "error") ||
+		strings.Contains(qLower, "unhealthy") ||
+		strings.Contains(qLower, "restart")
+
+	sections := strings.Split(grounding, "\n\n")
+	var out []string
+	for _, sec := range sections {
+		sec = strings.TrimSpace(sec)
+		if sec == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(sec, "Tool: get_pods"):
+			out = append(out, formatPodsTable(sec, filterUnhealthy))
+		case strings.HasPrefix(sec, "Tool: list_error_groups"):
+			out = append(out, formatErrorGroupsTable(sec))
+		default:
+			out = append(out, sec)
+		}
+	}
+	return strings.Join(out, "\n\n")
+}
+
+func formatPodsTable(sec string, onlyUnhealthy bool) string {
+	var rows []string
+	for _, line := range strings.Split(sec, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "Tool:") || strings.HasPrefix(line, "Pods in ") {
+			continue
+		}
+		if onlyUnhealthy && strings.Contains(line, "Running, ready") && strings.Contains(line, "restarts 0") && !strings.Contains(line, "BackOff") && !strings.Contains(line, "Error") {
+			continue
+		}
+		idx := strings.Index(line, ": ")
+		if idx <= 0 {
+			continue
+		}
+		nsPod := line[:idx]
+		rest := line[idx+2:]
+		ns, pod := "", nsPod
+		if slash := strings.Index(nsPod, "/"); slash > 0 {
+			ns, pod = nsPod[:slash], nsPod[slash+1:]
+		}
+		phase, ready, restarts, state := rest, "-", "-", "-"
+		if parts := strings.SplitN(rest, ", ", 4); len(parts) >= 3 {
+			phase = parts[0]
+			ready = strings.TrimPrefix(parts[1], "ready ")
+			restarts = strings.TrimPrefix(parts[2], "restarts ")
+			if len(parts) == 4 {
+				state = strings.TrimPrefix(parts[3], "state: ")
+			}
+		}
+		rows = append(rows, fmt.Sprintf("| `%s` | `%s` | %s | %s | %s | %s |", ns, pod, phase, ready, restarts, strings.ReplaceAll(state, "|", "/")))
+		if len(rows) >= 25 {
+			break
+		}
+	}
+	if len(rows) == 0 {
+		return "### Pods\n\nNo matching unhealthy/restarting pods found."
+	}
+	title := "### Pods"
+	if onlyUnhealthy {
+		title = "### Unhealthy / Restarting Pods"
+	}
+	return title + "\n\n| Namespace | Pod | Phase | Ready | Restarts | State |\n| :--- | :--- | :--- | :--- | ---: | :--- |\n" + strings.Join(rows, "\n")
+}
+
+func formatErrorGroupsTable(sec string) string {
+	var rows []string
+	for _, line := range strings.Split(sec, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "#") {
+			continue
+		}
+		rows = append(rows, fmt.Sprintf("| %s |", strings.ReplaceAll(line, "|", "/")))
+		if len(rows) >= 15 {
+			break
+		}
+	}
+	if len(rows) == 0 {
+		return sec
+	}
+	return "### Top Error Groups\n\n| Error Group |\n| :--- |\n" + strings.Join(rows, "\n")
 }
 
 // --- planning ---------------------------------------------------------------
