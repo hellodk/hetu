@@ -98,6 +98,9 @@ type RCAEngine struct {
 
 	// Phase 4: semantic vector store — coexists with keyword overlap.
 	vectorStore *VectorStore
+
+	// Bounded read-only tool harness for grounded RCA evidence collection.
+	agentHarness *AgentHarness
 }
 
 // rcaFingerprint holds the searchable terms and outcome for a past incident.
@@ -141,6 +144,56 @@ func (e *RCAEngine) SetVectorStore(vs *VectorStore) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.vectorStore = vs
+}
+
+// SetAgentHarness attaches the bounded read-only AgentHarness so RCA prompts
+// include grounded evidence collected via registered SRE tools.
+func (e *RCAEngine) SetAgentHarness(h *AgentHarness) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.agentHarness = h
+}
+
+// collectHarnessEvidence runs a bounded read-only evidence pass for the
+// incident's primary namespace and returns formatted EvidenceBlackboard text.
+func (e *RCAEngine) collectHarnessEvidence(ctx context.Context, inc *Incident) string {
+	e.mu.RLock()
+	h := e.agentHarness
+	e.mu.RUnlock()
+	if h == nil || inc == nil {
+		return ""
+	}
+
+	namespaces := uniqueNamespacesFromIncident(inc)
+	ns := ""
+	if len(namespaces) > 0 {
+		ns = namespaces[0]
+	}
+
+	res := h.RunLoop(ctx, func(_ context.Context, hop int, _ *EvidenceBlackboard) ([]ToolCallRequest, error) {
+		if hop > 1 {
+			return nil, nil
+		}
+		calls := make([]ToolCallRequest, 0, 3)
+		if ns != "" {
+			calls = append(calls,
+				ToolCallRequest{Name: "get_service_accounts", Args: map[string]any{"namespace": ns}},
+				ToolCallRequest{Name: "get_rbac_bindings", Args: map[string]any{"namespace": ns}},
+				ToolCallRequest{Name: "get_ingresses", Args: map[string]any{"namespace": ns}},
+			)
+		} else {
+			calls = append(calls,
+				ToolCallRequest{Name: "get_node_conditions"},
+				ToolCallRequest{Name: "get_storage_classes"},
+			)
+		}
+		return calls, nil
+	})
+	if len(res.Evidence) == 0 {
+		return ""
+	}
+	board := &EvidenceBlackboard{entries: res.Evidence}
+	return board.FormatForPrompt()
 }
 
 // NewRCAEngine creates an RCA engine with the given LLM client. reg is the
@@ -372,6 +425,13 @@ func (e *RCAEngine) buildPrompt(inc *Incident) string {
 			fmt.Fprintf(&b, "  Past INC-%d root cause: %s\n  Summary: %s\n\n",
 				si.IncidentID, si.RootCause, si.Summary)
 		}
+	}
+
+	// Grounded read-only tool evidence from AgentHarness (respects 5m budget).
+	if ev := e.collectHarnessEvidence(context.Background(), inc); ev != "" {
+		b.WriteString("\n## Agent Harness Evidence (Read-Only Tools)\n")
+		b.WriteString(ev)
+		b.WriteString("\n")
 	}
 
 	b.WriteString("\n## Question\n")

@@ -3358,6 +3358,9 @@ func main() {
 			harnessCS = analyzer.workloadHandler.Clientset()
 		}
 		analyzer.agentHarness = BuildDefaultAgentHarness(analyzer, harnessCS)
+		if analyzer.rcaEngine != nil {
+			analyzer.rcaEngine.SetAgentHarness(analyzer.agentHarness)
+		}
 
 		reindex := func(kb *KBStore) {
 			if kb == nil {

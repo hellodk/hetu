@@ -69,3 +69,29 @@ func TestScrubSearchQuery_RemovesSensitiveIdentifiers(t *testing.T) {
 		t.Fatalf("expected error keyword ImagePullBackOff preserved, got %q", out)
 	}
 }
+
+func TestRCAEngine_CollectHarnessEvidence(t *testing.T) {
+	h := NewAgentHarness()
+	h.Register(ToolSpec{
+		Name:     "get_service_accounts",
+		Category: "security_rbac",
+		Tier:     agentTierReadOnly,
+	}, func(_ context.Context, args map[string]any) (string, string, error) {
+		ns, _ := args["namespace"].(string)
+		return "serviceaccounts:" + ns, `[{"name":"api-sa","roleArn":"arn:aws:iam::111122223333:role/api"}]`, nil
+	})
+
+	engine := &RCAEngine{}
+	engine.SetAgentHarness(h)
+	inc := &Incident{
+		ID: 42,
+		Signals: []Signal{
+			{Namespace: "prod", Service: "api", Kind: "PodCrash"},
+		},
+	}
+
+	ev := engine.collectHarnessEvidence(context.Background(), inc)
+	if !strings.Contains(ev, "[EV-1]") || !strings.Contains(ev, "serviceaccounts:prod") || !strings.Contains(ev, "api-sa") {
+		t.Fatalf("expected grounded SA evidence in blackboard output, got:\n%s", ev)
+	}
+}
