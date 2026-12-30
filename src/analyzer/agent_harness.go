@@ -451,6 +451,150 @@ func BuildDefaultAgentHarness(a *Analyzer, cs kubernetes.Interface) *AgentHarnes
 			}
 			return "nodes", sb.String(), nil
 		})
+
+		h.Register(ToolSpec{
+			Name:        "get_service_accounts",
+			Category:    "security_rbac",
+			Tier:        agentTierReadOnly,
+			Description: "List ServiceAccounts with IRSA role ARN annotations, automountServiceAccountToken, and imagePullSecret names (no token values)",
+		}, func(ctx context.Context, args map[string]any) (string, string, error) {
+			ns := argStr(args, "namespace")
+			list, err := cs.CoreV1().ServiceAccounts(ns).List(ctx, metav1.ListOptions{Limit: 100})
+			if err != nil {
+				return "serviceaccounts:" + ns, "", err
+			}
+			type saSummary struct {
+				Namespace string `json:"namespace"`
+				Name      string `json:"name"`
+				RoleARN   string `json:"roleArn,omitempty"`
+				Automount *bool  `json:"automountToken,omitempty"`
+				PullSecs  int    `json:"imagePullSecrets"`
+			}
+			out := make([]saSummary, 0, len(list.Items))
+			for _, sa := range list.Items {
+				out = append(out, saSummary{
+					Namespace: sa.Namespace,
+					Name:      sa.Name,
+					RoleARN:   sa.Annotations["eks.amazonaws.com/role-arn"],
+					Automount: sa.AutomountServiceAccountToken,
+					PullSecs:  len(sa.ImagePullSecrets),
+				})
+			}
+			raw, _ := json.Marshal(out)
+			return "serviceaccounts:" + ns, string(raw), nil
+		})
+
+		h.Register(ToolSpec{
+			Name:        "get_storage_classes",
+			Category:    "storage",
+			Tier:        agentTierReadOnly,
+			Description: "List StorageClasses with provisioner, reclaimPolicy, volumeBindingMode, and allowVolumeExpansion",
+		}, func(ctx context.Context, _ map[string]any) (string, string, error) {
+			list, err := cs.StorageV1().StorageClasses().List(ctx, metav1.ListOptions{})
+			if err != nil {
+				return "storageclasses", "", err
+			}
+			type scSummary struct {
+				Name        string `json:"name"`
+				Provisioner string `json:"provisioner"`
+				Reclaim     string `json:"reclaimPolicy,omitempty"`
+				Binding     string `json:"volumeBindingMode,omitempty"`
+				Expand      bool   `json:"allowVolumeExpansion"`
+				Default     bool   `json:"isDefault"`
+			}
+			out := make([]scSummary, 0, len(list.Items))
+			for _, sc := range list.Items {
+				reclaim, binding, expand := "", "", false
+				if sc.ReclaimPolicy != nil {
+					reclaim = string(*sc.ReclaimPolicy)
+				}
+				if sc.VolumeBindingMode != nil {
+					binding = string(*sc.VolumeBindingMode)
+				}
+				if sc.AllowVolumeExpansion != nil {
+					expand = *sc.AllowVolumeExpansion
+				}
+				out = append(out, scSummary{
+					Name:        sc.Name,
+					Provisioner: sc.Provisioner,
+					Reclaim:     reclaim,
+					Binding:     binding,
+					Expand:      expand,
+					Default:     sc.Annotations["storageclass.kubernetes.io/is-default-class"] == "true",
+				})
+			}
+			raw, _ := json.Marshal(out)
+			return "storageclasses", string(raw), nil
+		})
+
+		h.Register(ToolSpec{
+			Name:        "get_secret_metadata",
+			Category:    "security_rbac",
+			Tier:        agentTierReadOnly,
+			Description: "List Secret names, types, and key names only (NEVER returns secret values or tokens)",
+		}, func(ctx context.Context, args map[string]any) (string, string, error) {
+			ns := argStr(args, "namespace")
+			list, err := cs.CoreV1().Secrets(ns).List(ctx, metav1.ListOptions{Limit: 100})
+			if err != nil {
+				return "secrets:" + ns, "", err
+			}
+			type secMeta struct {
+				Namespace string   `json:"namespace"`
+				Name      string   `json:"name"`
+				Type      string   `json:"type"`
+				Keys      []string `json:"keys"`
+			}
+			out := make([]secMeta, 0, len(list.Items))
+			for _, sec := range list.Items {
+				keys := make([]string, 0, len(sec.Data))
+				for k := range sec.Data {
+					keys = append(keys, k)
+				}
+				sort.Strings(keys)
+				out = append(out, secMeta{
+					Namespace: sec.Namespace,
+					Name:      sec.Name,
+					Type:      string(sec.Type),
+					Keys:      keys,
+				})
+			}
+			raw, _ := json.Marshal(out)
+			return "secrets:" + ns, string(raw), nil
+		})
+
+		h.Register(ToolSpec{
+			Name:        "get_rbac_bindings",
+			Category:    "security_rbac",
+			Tier:        agentTierReadOnly,
+			Description: "List RoleBindings for a namespace mapping ServiceAccounts/subjects to Roles/ClusterRoles",
+		}, func(ctx context.Context, args map[string]any) (string, string, error) {
+			ns := argStr(args, "namespace")
+			list, err := cs.RbacV1().RoleBindings(ns).List(ctx, metav1.ListOptions{Limit: 100})
+			if err != nil {
+				return "rolebindings:" + ns, "", err
+			}
+			type rbSummary struct {
+				Namespace string   `json:"namespace"`
+				Name      string   `json:"name"`
+				RoleRef   string   `json:"roleRef"`
+				Subjects  []string `json:"subjects"`
+			}
+			out := make([]rbSummary, 0, len(list.Items))
+			for _, rb := range list.Items {
+				subs := make([]string, 0, len(rb.Subjects))
+				for _, s := range rb.Subjects {
+					subs = append(subs, fmt.Sprintf("%s:%s/%s", s.Kind, s.Namespace, s.Name))
+				}
+				out = append(out, rbSummary{
+					Namespace: rb.Namespace,
+					Name:      rb.Name,
+					RoleRef:   rb.RoleRef.Kind + "/" + rb.RoleRef.Name,
+					Subjects:  subs,
+				})
+			}
+			raw, _ := json.Marshal(out)
+			return "rolebindings:" + ns, string(raw), nil
+		})
 	}
 
 	return h

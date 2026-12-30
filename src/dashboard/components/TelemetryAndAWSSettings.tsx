@@ -41,6 +41,42 @@ const READ_ONLY_IAM_POLICY = {
       ],
       Resource: '*',
     },
+    {
+      Sid: 'HetuNetworkingCIDRAndEKSReadOnly',
+      Effect: 'Allow',
+      Action: [
+        'eks:DescribeCluster',
+        'eks:ListNodegroups',
+        'eks:DescribeNodegroup',
+        'ec2:DescribeVpcs',
+        'ec2:DescribeSubnets',
+        'ec2:DescribeSecurityGroups',
+        'ec2:DescribeSecurityGroupRules',
+        'ec2:DescribeNetworkAcls',
+        'ec2:DescribeRouteTables',
+        'ec2:DescribeNetworkInterfaces',
+        'ec2:DescribeNatGateways',
+        'ec2:DescribeInternetGateways',
+        'ec2:DescribeVpcEndpoints',
+        'ec2:DescribePrefixLists',
+      ],
+      Resource: '*',
+    },
+    {
+      Sid: 'HetuIAMReadOnly',
+      Effect: 'Allow',
+      Action: [
+        'iam:GetRole',
+        'iam:ListRoles',
+        'iam:ListAttachedRolePolicies',
+        'iam:ListRolePolicies',
+        'iam:GetRolePolicy',
+        'iam:GetPolicy',
+        'iam:GetPolicyVersion',
+        'iam:ListInstanceProfiles',
+      ],
+      Resource: '*',
+    },
   ],
 }
 
@@ -262,6 +298,34 @@ export function TelemetryAndAWSSettings() {
               <code className="font-mono">s3:GetObject</code>,{' '}
               <code className="font-mono">s3:ListBucket</code>{' '}
               <span className="italic">(restrict S3 Resource ARN to your flow-log/trail bucket in production)</span>
+            </li>
+            <li>
+              <strong className="text-cluster-text">Networking, CIDRs, Security Groups &amp; EKS:</strong>{' '}
+              <code className="font-mono">eks:DescribeCluster</code>,{' '}
+              <code className="font-mono">eks:ListNodegroups</code>,{' '}
+              <code className="font-mono">eks:DescribeNodegroup</code>,{' '}
+              <code className="font-mono">ec2:DescribeVpcs</code>,{' '}
+              <code className="font-mono">ec2:DescribeSubnets</code>,{' '}
+              <code className="font-mono">ec2:DescribeSecurityGroups</code>,{' '}
+              <code className="font-mono">ec2:DescribeSecurityGroupRules</code>,{' '}
+              <code className="font-mono">ec2:DescribeNetworkAcls</code>,{' '}
+              <code className="font-mono">ec2:DescribeRouteTables</code>,{' '}
+              <code className="font-mono">ec2:DescribeNetworkInterfaces</code>,{' '}
+              <code className="font-mono">ec2:DescribeNatGateways</code>,{' '}
+              <code className="font-mono">ec2:DescribeInternetGateways</code>,{' '}
+              <code className="font-mono">ec2:DescribeVpcEndpoints</code>,{' '}
+              <code className="font-mono">ec2:DescribePrefixLists</code>
+            </li>
+            <li>
+              <strong className="text-cluster-text">IAM Roles &amp; Policies (read-only):</strong>{' '}
+              <code className="font-mono">iam:GetRole</code>,{' '}
+              <code className="font-mono">iam:ListRoles</code>,{' '}
+              <code className="font-mono">iam:ListAttachedRolePolicies</code>,{' '}
+              <code className="font-mono">iam:ListRolePolicies</code>,{' '}
+              <code className="font-mono">iam:GetRolePolicy</code>,{' '}
+              <code className="font-mono">iam:GetPolicy</code>,{' '}
+              <code className="font-mono">iam:GetPolicyVersion</code>,{' '}
+              <code className="font-mono">iam:ListInstanceProfiles</code>
             </li>
             <li>
               <strong className="text-cluster-text">AssumeRole / IRSA (optional):</strong>{' '}
