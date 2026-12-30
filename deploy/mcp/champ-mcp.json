@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "hetu": {
+      "name": "hetu",
+      "transport": "http",
+      "url": "http://localhost:18081/api/v1/mcp",
+      "args": [],
+      "env": {},
+      "headers": {},
+      "allow_channel_events": false
+    }
+  }
+}

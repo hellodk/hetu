@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "hetu": {
+      "type": "http",
+      "url": "http://localhost:18081/api/v1/mcp",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "description": "Hetu read-only Kubernetes SRE MCP server (22 tools: pods, events, logs, RBAC/SA/SC/Secret metadata, LB/Ingress, VictoriaMetrics)"
+    }
+  }
+}

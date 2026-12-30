@@ -64,7 +64,43 @@ CREATE TABLE IF NOT EXISTS audit_log (
 	details JSONB NOT NULL DEFAULT '{}'::jsonb,
 	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log (created_at DESC);`
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log (created_at DESC);
+CREATE TABLE IF NOT EXISTS incidents (
+	id BIGINT PRIMARY KEY,
+	cluster_id TEXT NOT NULL,
+	severity TEXT NOT NULL,
+	status TEXT NOT NULL,
+	summary TEXT NOT NULL DEFAULT '',
+	payload JSONB NOT NULL,
+	detected_at TIMESTAMPTZ NOT NULL,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_incidents_status_severity ON incidents (status, severity);
+CREATE TABLE IF NOT EXISTS error_groups (
+	fingerprint TEXT PRIMARY KEY,
+	id BIGINT NOT NULL,
+	severity TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'open',
+	payload JSONB NOT NULL,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_error_groups_status ON error_groups (status);
+CREATE TABLE IF NOT EXISTS rca_reports (
+	id BIGINT PRIMARY KEY,
+	incident_id BIGINT NOT NULL,
+	confidence DOUBLE PRECISION NOT NULL DEFAULT 0,
+	payload JSONB NOT NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_rca_reports_incident_id ON rca_reports (incident_id);
+CREATE TABLE IF NOT EXISTS chat_messages (
+	id BIGSERIAL PRIMARY KEY,
+	conversation_id TEXT NOT NULL,
+	role TEXT NOT NULL,
+	content TEXT NOT NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_conv ON chat_messages (conversation_id, created_at);`
 	if _, err := db.ExecContext(pingCtx, ddl); err != nil {
 		log.Warn().Err(err).Msg("postgres: schema migration failed")
 		_ = db.Close()
