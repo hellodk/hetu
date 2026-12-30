@@ -60,7 +60,7 @@ func (m *mockSource) Start(ctx context.Context) {
 	m.analyzer.wg.Add(1)
 	go func() {
 		defer m.analyzer.wg.Done()
-		log.Info().Dur("interval", m.interval).Msg("Mock source started")
+		log.Debug().Dur("interval", m.interval).Msg("mock source loop ready (active only in PROFILE=mock)")
 		defer log.Info().Msg("Mock source stopped")
 
 		ticker := time.NewTicker(m.interval)

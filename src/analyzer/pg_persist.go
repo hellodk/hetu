@@ -55,7 +55,16 @@ CREATE TABLE IF NOT EXISTS hetu_snapshots (
 	key TEXT PRIMARY KEY,
 	payload JSONB NOT NULL,
 	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);`
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+	id BIGSERIAL PRIMARY KEY,
+	actor TEXT NOT NULL DEFAULT 'system',
+	action TEXT NOT NULL,
+	resource TEXT NOT NULL,
+	details JSONB NOT NULL DEFAULT '{}'::jsonb,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log (created_at DESC);`
 	if _, err := db.ExecContext(pingCtx, ddl); err != nil {
 		log.Warn().Err(err).Msg("postgres: schema migration failed")
 		_ = db.Close()
@@ -126,6 +135,53 @@ func (p *PGPersister) RegisterRoutes(mux *http.ServeMux) {
 			"lastSyncAt": at,
 		})
 	})
+
+	mux.HandleFunc("GET /api/v1/audit", func(w http.ResponseWriter, r *http.Request) {
+		if p == nil || p.db == nil {
+			writeJSON(w, map[string]any{"entries": []any{}, "backend": "memory"})
+			return
+		}
+		rows, err := p.db.QueryContext(r.Context(), `
+SELECT id, actor, action, resource, details, created_at
+FROM audit_log ORDER BY created_at DESC LIMIT 100`)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			writeJSON(w, map[string]any{"error": map[string]any{"code": "db_error", "message": err.Error()}})
+			return
+		}
+		defer rows.Close()
+		entries := make([]map[string]any, 0)
+		for rows.Next() {
+			var id int64
+			var actor, action, resource string
+			var details []byte
+			var createdAt time.Time
+			if err := rows.Scan(&id, &actor, &action, &resource, &details, &createdAt); err != nil {
+				continue
+			}
+			entries = append(entries, map[string]any{
+				"id":        id,
+				"actor":     actor,
+				"action":    action,
+				"resource":  resource,
+				"details":   json.RawMessage(details),
+				"createdAt": createdAt,
+			})
+		}
+		writeJSON(w, map[string]any{"entries": entries, "backend": "postgres"})
+	})
+}
+
+func (p *PGPersister) RecordAudit(ctx context.Context, actor, action, resource string, details map[string]any) {
+	if p == nil || p.db == nil {
+		return
+	}
+	raw, _ := json.Marshal(details)
+	_, err := p.db.ExecContext(ctx, `INSERT INTO audit_log (actor, action, resource, details) VALUES ($1, $2, $3, $4::jsonb)`,
+		actor, action, resource, string(raw))
+	if err != nil {
+		log.Warn().Err(err).Str("action", action).Msg("postgres: failed to write audit_log")
+	}
 }
 
 func (p *PGPersister) RestoreAll(ctx context.Context, a *Analyzer) {

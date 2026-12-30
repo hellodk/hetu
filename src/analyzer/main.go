@@ -150,6 +150,7 @@ type Analyzer struct {
 	chatEngine     *ChatEngine
 	agentHarness   *AgentHarness
 	pgPersister    *PGPersister
+	alertDispatch  *AlertDispatcher
 
 	// Prometheus metrics (custom registry)
 	registry         *prometheus.Registry
@@ -1991,8 +1992,10 @@ func (a *Analyzer) serveAPI() {
 	}
 	if a.agentHarness != nil {
 		a.agentHarness.RegisterRoutes(mux)
+		a.agentHarness.RegisterMCPRoutes(mux)
 	}
 	a.pgPersister.RegisterRoutes(mux)
+	a.alertDispatch.RegisterRoutes(mux)
 	registerCostRoutes(mux)
 
 	// v7 Phase 5: Correlator + RCA routes
@@ -2061,8 +2064,8 @@ func (a *Analyzer) serveAPI() {
 	limiter := mw.NewRateLimiter(100, time.Second, 200)
 	rateLimitMiddleware := mw.RateLimit(limiter)
 
-	// Chain middleware: rate limit -> CORS -> mux
-	handler := rateLimitMiddleware(corsMiddleware(logger.RequestLogger(mux)))
+	// Chain middleware: rate limit -> CORS -> auth -> request logger -> mux
+	handler := rateLimitMiddleware(corsMiddleware(apiAuthMiddleware(logger.RequestLogger(mux))))
 
 	a.apiServer = &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", a.config.BindAddress, a.config.APIPort),
@@ -3139,9 +3142,10 @@ func main() {
 		Temperature:      getEnvFloatOrDefault("LLM_TEMPERATURE", ucfg.LLM.Temperature),
 	}
 
-	// Validate LLM configuration
-	if config.LLMAPIKey == "" {
-		log.Warn().Msg("LLM_API_KEY not set, LLM analysis will be disabled")
+	// Validate LLM configuration — local OpenAI-compatible servers (Ollama/llama.cpp/vLLM)
+	// often run without an API key, so only warn for hosted HTTPS endpoints.
+	if config.LLMAPIKey == "" && strings.HasPrefix(config.LLMEndpoint, "https://") {
+		log.Warn().Str("endpoint", config.LLMEndpoint).Msg("LLM_API_KEY not set for HTTPS endpoint; requests may return 401")
 	}
 
 	// Create analyzer
@@ -3405,6 +3409,8 @@ func main() {
 	if rcaLLMCfg.Endpoint != "" {
 		analyzer.startLLMHealthWatcher(ctx, rcaLLMCfg)
 	}
+
+	analyzer.alertDispatch = NewAlertDispatcherFromEnv()
 
 	// Optional PostgreSQL persistence across restarts and Hetu updates.
 	analyzer.pgPersister = OpenPGPersisterFromEnv(ctx)

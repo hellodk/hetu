@@ -304,7 +304,11 @@ func (c *Client) completeOpenAI(ctx context.Context, _ string, messages []types.
 		return nil, fmt.Errorf("marshal openai request: %w", err)
 	}
 
-	endpoint := c.cfg.Endpoint + "/chat/completions"
+	base := strings.TrimRight(c.cfg.Endpoint, "/")
+	if !strings.HasSuffix(base, "/v1") && !strings.Contains(base, "/v1/") {
+		base += "/v1"
+	}
+	endpoint := base + "/chat/completions"
 	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 	if err != nil {
 		return nil, err

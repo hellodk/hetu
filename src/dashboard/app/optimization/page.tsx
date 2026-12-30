@@ -49,9 +49,11 @@ export default function OptimizationPage() {
   const [copiedId, setCopiedId] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null)
   const [expandedRecId, setExpandedRecId] = useState<number | null>(null)
+  const [fetchError, setFetchError] = useState<string | null>(null)
 
   const fetchData = useCallback(async () => {
     setLoading(true)
+    setFetchError(null)
     try {
       const params = typeFilter ? `?type=${typeFilter}&status=open` : '?status=open'
       const [r, s] = await Promise.all([
@@ -60,7 +62,9 @@ export default function OptimizationPage() {
       ])
       setRecs(r.recommendations || [])
       setSummary(s)
-    } catch { }
+    } catch (e: unknown) {
+      setFetchError(e instanceof Error ? e.message : 'Failed to load optimization recommendations')
+    }
     finally { setLoading(false) }
   }, [typeFilter])
 
@@ -121,6 +125,12 @@ export default function OptimizationPage() {
           </button>
         </div>
       </div>
+
+      {fetchError && (
+        <div className="mb-6 glass-panel border border-sev-crit/30 bg-sev-crit/10 rounded-xl p-4 text-sm text-sev-crit">
+          {fetchError}
+        </div>
+      )}
 
       {/* Prometheus required banner */}
       {!loading && summary && summary.totalRecommendations === 0 && (
