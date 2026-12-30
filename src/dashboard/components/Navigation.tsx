@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Boxes, Server, Network, Database,
   Shield, Gauge, ChevronDown, ChevronRight, Menu, X, Bug, Globe, Zap, TrendingDown,
@@ -93,6 +93,7 @@ const sections: NavSection[] = [
 
 export function Navigation() {
   const pathname = usePathname()
+  const router = useRouter()
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(['Workloads']))
   const [mobileOpen, setMobileOpen] = useState(false)
   const [theme, setTheme] = useState<ThemeChoice>('graphite')
@@ -146,6 +147,17 @@ export function Navigation() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  // Redirect first-run unconfigured instances to the Zabbix-style /setup wizard.
+  useEffect(() => {
+    if (pathname === '/setup') return
+    fetch(`${getApiUrl()}/api/v1/setup/status`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.required === true) router.replace('/setup')
+      })
+      .catch(() => {})
+  }, [pathname, router])
+
   // Fetch open incident count for nav badge
   useEffect(() => {
     fetch(`${getApiUrl()}/api/v1/incidents`)
@@ -173,6 +185,8 @@ export function Navigation() {
   }
 
   const openSearch = () => window.dispatchEvent(new Event('open-global-search'))
+
+  if (pathname === '/setup') return null
 
   const nav = (
     <nav className="flex flex-col flex-1 min-h-0">
@@ -356,7 +370,7 @@ export function Navigation() {
       <aside
         id="mobile-nav"
         aria-label="Sidebar navigation"
-        className={`fixed inset-y-0 left-0 z-[70] w-56 bg-cluster-bg border-r border-cluster-border flex flex-col transform transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-[70] w-56 glass-panel border-r border-cluster-border flex flex-col transform transition-transform duration-200 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

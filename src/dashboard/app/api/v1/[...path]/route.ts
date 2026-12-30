@@ -51,12 +51,15 @@ async function proxy(request: NextRequest, pathSegments: string[]) {
   const start = Date.now()
 
   try {
+    const forwardHeaders: Record<string, string> = {
+      'Content-Type': request.headers.get('content-type') || 'application/json',
+      'X-Request-ID': requestId,
+    }
+    const setupToken = request.headers.get('x-setup-token')
+    if (setupToken) forwardHeaders['X-Setup-Token'] = setupToken
     const opts: RequestInit = {
       method: request.method,
-      headers: {
-        'Content-Type': request.headers.get('content-type') || 'application/json',
-        'X-Request-ID': requestId,
-      },
+      headers: forwardHeaders,
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       opts.body = await request.text()

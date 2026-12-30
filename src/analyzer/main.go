@@ -141,6 +141,9 @@ type Analyzer struct {
 	// LLM config API
 	llmConfigAPI *LLMConfigAPI
 
+	// Initial guided setup wizard (Jenkins token + Zabbix stepper)
+	setupAPI *SetupAPI
+
 	// Embedding config API + RAG chat engine (AI Chat)
 	embedConfigAPI *EmbeddingConfigAPI
 	kbStore        *KBStore
@@ -1972,6 +1975,11 @@ func (a *Analyzer) serveAPI() {
 		a.llmConfigAPI.RegisterRoutes(mux)
 	}
 
+	// Initial guided setup wizard API
+	if a.setupAPI != nil {
+		a.setupAPI.RegisterRoutes(mux)
+	}
+
 	// Embedding config API + AI Chat (RAG) routes
 	if a.embedConfigAPI != nil {
 		a.embedConfigAPI.RegisterRoutes(mux)
@@ -3157,6 +3165,9 @@ func main() {
 		config.MaxTokens, config.Temperature, 1000000,
 	)
 	analyzer.llmConfigAPI.onUpdate = analyzer.applyLLMUpdate
+
+	// Initial setup wizard API (Jenkins-style one-time token + Zabbix-style stepper)
+	analyzer.setupAPI = NewSetupAPI(analyzer)
 
 	// v7 Phase 6-10: Optimizers, anomaly, security, pod health
 	promURL := coalesce(os.Getenv("PROMETHEUS_URL"), os.Getenv("PROMETHEUS_ENDPOINT"), "")
