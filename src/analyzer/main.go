@@ -148,6 +148,7 @@ type Analyzer struct {
 	embedConfigAPI *EmbeddingConfigAPI
 	kbStore        *KBStore
 	chatEngine     *ChatEngine
+	agentHarness   *AgentHarness
 
 	// Prometheus metrics (custom registry)
 	registry         *prometheus.Registry
@@ -1987,6 +1988,9 @@ func (a *Analyzer) serveAPI() {
 	if a.chatEngine != nil {
 		a.chatEngine.RegisterRoutes(mux)
 	}
+	if a.agentHarness != nil {
+		a.agentHarness.RegisterRoutes(mux)
+	}
 
 	// v7 Phase 5: Correlator + RCA routes
 	if a.correlator != nil {
@@ -3349,6 +3353,11 @@ func main() {
 		} else {
 			analyzer.chatEngine = NewChatEngine(analyzer, analyzer.kbStore, nil, promURL, analyzer.embedConfigAPI)
 		}
+		var harnessCS kubernetes.Interface
+		if analyzer.workloadHandler != nil {
+			harnessCS = analyzer.workloadHandler.Clientset()
+		}
+		analyzer.agentHarness = BuildDefaultAgentHarness(analyzer, harnessCS)
 
 		reindex := func(kb *KBStore) {
 			if kb == nil {
