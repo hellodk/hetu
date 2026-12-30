@@ -8,6 +8,7 @@ import {
   Gauge, Copy, Check, CheckCircle, XCircle, Play, AlertTriangle, Server, Activity, ArrowRight,
   ChevronDown, ChevronRight
 } from 'lucide-react'
+import { CostBreakdownPanel } from '@/components/CostBreakdownPanel'
 
 interface Recommendation {
   id: number
@@ -325,6 +326,8 @@ export default function OptimizationPage() {
           })}
         </div>
       )}
+
+      <CostBreakdownPanel />
     </div>
   )
 }

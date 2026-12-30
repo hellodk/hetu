@@ -203,7 +203,7 @@ export default function ErrorDetailPage() {
   if (error || !group) {
     return (
       <div className="p-6">
-        <Link href="/errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
+        <Link href="/health?tab=errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
           <ArrowLeft className="w-4 h-4" /> Back to Errors
         </Link>
         <div className="p-4 bg-sev-crit/15 border border-sev-crit/30 rounded text-sev-crit">{error || 'Not found'}</div>
@@ -213,7 +213,7 @@ export default function ErrorDetailPage() {
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
-      <Link href="/errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
+      <Link href="/health?tab=errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Errors
       </Link>
 

@@ -327,10 +327,6 @@ export default function HealthHubPage() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-3 text-xs">
-              <Link href="/triage" className="text-accent hover:underline">Full Treemap →</Link>
-              <Link href="/issues" className="text-accent hover:underline">Full Health View →</Link>
-            </div>
           </div>
 
           {unifiedSignals.length === 0 ? (
@@ -376,7 +372,6 @@ export default function HealthHubPage() {
               <option value="investigating">Investigating</option>
               <option value="resolved">Resolved</option>
             </select>
-            <Link href="/incidents" className="text-xs text-accent hover:underline">Open standalone page →</Link>
           </div>
           {incidents.length === 0 ? (
             <div className="glass-panel border border-cluster-border rounded-xl p-10 text-center text-sm text-cluster-muted">
@@ -429,9 +424,6 @@ export default function HealthHubPage() {
       {/* Tab 3: Error Groups */}
       {!loading && activeTab === 'errors' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-end">
-            <Link href="/errors" className="text-xs text-accent hover:underline">Open full Error Analytics →</Link>
-          </div>
           {errors.length === 0 ? (
             <div className="glass-panel border border-cluster-border rounded-xl p-10 text-center text-sm text-cluster-muted">
               No error groups recorded.
@@ -487,7 +479,6 @@ export default function HealthHubPage() {
                 </button>
               ))}
             </div>
-            <Link href="/security" className="text-xs text-accent hover:underline">Open full CIS Benchmark →</Link>
           </div>
           {filteredSec.length === 0 ? (
             <div className="glass-panel border border-cluster-border rounded-xl p-10 text-center text-sm text-cluster-muted">

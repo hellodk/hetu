@@ -1993,6 +1993,7 @@ func (a *Analyzer) serveAPI() {
 		a.agentHarness.RegisterRoutes(mux)
 	}
 	a.pgPersister.RegisterRoutes(mux)
+	registerCostRoutes(mux)
 
 	// v7 Phase 5: Correlator + RCA routes
 	if a.correlator != nil {
