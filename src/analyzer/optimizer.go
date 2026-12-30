@@ -286,7 +286,7 @@ func (r *OptimizerRegistry) handleList(w http.ResponseWriter, req *http.Request)
 	typeFilter := req.URL.Query().Get("type")
 	status := req.URL.Query().Get("status")
 
-	var result []*OptRecommendation
+	result := make([]*OptRecommendation, 0, len(r.recommendations))
 	for _, rec := range r.recommendations {
 		if typeFilter != "" && rec.Type != typeFilter {
 			continue

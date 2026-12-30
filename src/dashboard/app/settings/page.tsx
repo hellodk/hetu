@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch, getApiUrl } from '@/lib/api'
+import { TelemetryAndAWSSettings } from '@/components/TelemetryAndAWSSettings'
 import {
   RefreshCw, Loader2, CheckCircle, XCircle,
   Server, Brain, Save, RotateCcw, Key, Search, Palette, ChevronDown,
@@ -706,6 +707,8 @@ export default function SettingsPage() {
           <span>Config is in-memory only — apply the <code className="bg-cluster-border/50 px-1 rounded">LB_CONFIGS</code> env var (via Save → Copy → kubectl above) to persist across analyzer restarts.</span>
         </p>
       </div>
+
+      <TelemetryAndAWSSettings />
 
       {/* Cluster Capabilities */}
       <div className="glass-panel border border-cluster-border rounded-xl p-6">

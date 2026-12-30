@@ -208,7 +208,7 @@ func (d *AnomalyDetector) handleList(w http.ResponseWriter, r *http.Request) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
-	var result []*Anomaly
+	result := make([]*Anomaly, 0, len(d.anomalies))
 	for _, a := range d.anomalies {
 		result = append(result, a)
 	}

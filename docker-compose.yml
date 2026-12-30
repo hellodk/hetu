@@ -75,6 +75,8 @@ services:
     volumes:
       - analyzer_config:/data/hetu
       - ${KUBECONFIG:-~/.kube/config}:/kubeconfig:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       qdrant:
         condition: service_healthy

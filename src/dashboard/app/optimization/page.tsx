@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { apiFetch, getApiUrl } from '@/lib/api'
 import {
   RefreshCw, Loader2, DollarSign, TrendingDown, Cpu,
-  Gauge, Copy, Check, CheckCircle, XCircle, Play
+  Gauge, Copy, Check, CheckCircle, XCircle, Play, AlertTriangle, Server, Activity, ArrowRight
 } from 'lucide-react'
 
 interface Recommendation {
@@ -33,6 +34,9 @@ interface Summary {
 const TYPE_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
   rightsizing: { label: 'Right-Sizing', icon: <Cpu className="w-4 h-4" /> },
   hpa: { label: 'HPA Tuning', icon: <Gauge className="w-4 h-4" /> },
+  cluster: { label: 'Cluster Bin-Packing', icon: <Server className="w-4 h-4" /> },
+  coredns: { label: 'CoreDNS Tuning', icon: <Activity className="w-4 h-4" /> },
+  gc: { label: 'Runtime GC', icon: <TrendingDown className="w-4 h-4" /> },
 }
 
 export default function OptimizationPage() {
@@ -99,6 +103,29 @@ export default function OptimizationPage() {
           </button>
         </div>
       </div>
+
+      {/* Prometheus required banner */}
+      {!loading && summary && summary.totalRecommendations === 0 && (
+        <div className="mb-6 glass-panel border border-sev-warn/30 bg-sev-warn/10 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-sev-warn shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-cluster-text">
+                Prometheus / VictoriaMetrics is required for optimizers to run
+              </p>
+              <p className="text-xs text-cluster-muted mt-0.5">
+                All 5 optimizers (rightsizing, HPA, cluster bin-packing, CoreDNS, and GC) read cluster metrics from Prometheus. Configure your endpoint in Settings to generate recommendations.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/settings#telemetry"
+            className="btn-primary inline-flex items-center gap-1.5 text-sm whitespace-nowrap"
+          >
+            Configure Prometheus <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
 
       {/* Summary cards */}
       {summary && (

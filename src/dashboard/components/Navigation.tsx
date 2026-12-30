@@ -206,38 +206,31 @@ export function Navigation() {
           Overview
         </Link>
         <Link
-          href="/issues"
-                    onClick={closeMobile}
+          href="/health"
+          onClick={closeMobile}
           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/issues') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
+            pathname?.startsWith('/health') ||
+            pathname?.startsWith('/issues') ||
+            pathname?.startsWith('/triage') ||
+            pathname?.startsWith('/errors') ||
+            pathname?.startsWith('/incidents') ||
+            pathname?.startsWith('/anomalies') ||
+            pathname?.startsWith('/security')
+              ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]'
+              : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <AlertTriangle className="w-4 h-4" />
-          Issues
-        </Link>
-        <Link
-          href="/triage"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/triage') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Gauge className="w-4 h-4" />
-          Triage
-        </Link>
-        <Link
-          href="/errors"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/errors') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Bug className="w-4 h-4" />
-          Errors
+          <span className="flex-1">Health &amp; Issues</span>
+          {incidentBadge > 0 && (
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sev-crit/15 text-sev-crit border border-sev-crit/30 leading-none">
+              {incidentBadge}
+            </span>
+          )}
         </Link>
         <Link
           href="/lb-logs"
-                    onClick={closeMobile}
+          onClick={closeMobile}
           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
             pathname?.startsWith('/lb-logs') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
@@ -246,23 +239,8 @@ export function Navigation() {
           LB Logs
         </Link>
         <Link
-          href="/incidents"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/incidents') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Zap className="w-4 h-4" />
-          <span className="flex-1">Incidents & RCA</span>
-          {incidentBadge > 0 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30 leading-none">
-              {incidentBadge}
-            </span>
-          )}
-        </Link>
-        <Link
           href="/optimization"
-                    onClick={closeMobile}
+          onClick={closeMobile}
           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
             pathname?.startsWith('/optimization') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
@@ -271,40 +249,10 @@ export function Navigation() {
           Optimization
         </Link>
         <Link
-          href="/anomalies"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/anomalies') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          Anomalies
-        </Link>
-        <Link
-          href="/security"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/security') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Shield className="w-4 h-4" />
-          Security
-        </Link>
-        <Link
-          href="/management"
-                    onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/management') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <BarChart2 className="w-4 h-4" />
-          Executive Summary
-        </Link>
-        <Link
           href="/settings"
-                    onClick={closeMobile}
+          onClick={closeMobile}
           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
-            pathname?.startsWith('/settings') ? 'bg-cluster-border/60 text-cluster-text' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
+            pathname?.startsWith('/settings') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <Settings className="w-4 h-4" />
