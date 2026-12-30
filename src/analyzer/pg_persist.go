@@ -308,6 +308,15 @@ func (p *PGPersister) SaveAll(ctx context.Context, a *Analyzer) {
 		if err := p.SaveJSON(saveCtx, "incidents", snap); err != nil {
 			log.Warn().Err(err).Msg("postgres: failed to save incidents")
 		}
+		for _, inc := range snap {
+			if raw, err := json.Marshal(inc); err == nil {
+				_, _ = p.db.ExecContext(saveCtx, `
+INSERT INTO incidents (id, cluster_id, severity, status, summary, payload, detected_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, NOW())
+ON CONFLICT (id) DO UPDATE SET severity = EXCLUDED.severity, status = EXCLUDED.status, summary = EXCLUDED.summary, payload = EXCLUDED.payload, updated_at = NOW();`,
+					inc.ID, inc.ClusterID, inc.Severity, inc.Status, inc.Summary, string(raw), inc.DetectedAt)
+			}
+		}
 	}
 	if a.errorAggregator != nil {
 		a.errorAggregator.mu.RLock()
@@ -319,6 +328,15 @@ func (p *PGPersister) SaveAll(ctx context.Context, a *Analyzer) {
 		if err := p.SaveJSON(saveCtx, "error_groups", snap); err != nil {
 			log.Warn().Err(err).Msg("postgres: failed to save error groups")
 		}
+		for fp, g := range snap {
+			if raw, err := json.Marshal(g); err == nil {
+				_, _ = p.db.ExecContext(saveCtx, `
+INSERT INTO error_groups (fingerprint, id, severity, status, payload, updated_at)
+VALUES ($1, $2, $3, $4, $5::jsonb, NOW())
+ON CONFLICT (fingerprint) DO UPDATE SET severity = EXCLUDED.severity, status = EXCLUDED.status, payload = EXCLUDED.payload, updated_at = NOW();`,
+					fp, g.ID, g.Level, g.Status, string(raw))
+			}
+		}
 	}
 	if a.rcaEngine != nil {
 		a.rcaEngine.mu.RLock()
@@ -329,6 +347,15 @@ func (p *PGPersister) SaveAll(ctx context.Context, a *Analyzer) {
 		a.rcaEngine.mu.RUnlock()
 		if err := p.SaveJSON(saveCtx, "rca_reports", snap); err != nil {
 			log.Warn().Err(err).Msg("postgres: failed to save rca reports")
+		}
+		for _, r := range snap {
+			if raw, err := json.Marshal(r); err == nil {
+				_, _ = p.db.ExecContext(saveCtx, `
+INSERT INTO rca_reports (id, incident_id, confidence, payload, created_at)
+VALUES ($1, $2, $3, $4::jsonb, $5)
+ON CONFLICT (id) DO UPDATE SET confidence = EXCLUDED.confidence, payload = EXCLUDED.payload;`,
+					r.ID, r.IncidentID, r.Confidence, string(raw), r.CreatedAt)
+			}
 		}
 	}
 	if a.chatEngine != nil && a.chatEngine.store != nil {
