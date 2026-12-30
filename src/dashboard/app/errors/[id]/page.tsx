@@ -101,10 +101,10 @@ interface ContextResponse {
 }
 
 const SEVERITY_CHIP: Record<string, string> = {
-  critical: 'bg-red-900/50 text-red-200 border-red-700/40',
-  high: 'bg-orange-900/40 text-orange-200 border-orange-700/40',
-  medium: 'bg-amber-900/30 text-amber-200 border-amber-700/40',
-  low: 'bg-blue-900/30 text-blue-300 border-blue-700/40',
+  critical: 'bg-sev-crit/15 text-sev-crit border-sev-crit/30',
+  high: 'bg-sev-high/15 text-sev-high border-sev-high/30',
+  medium: 'bg-sev-warn/15 text-sev-warn border-sev-warn/30',
+  low: 'bg-sev-info/15 text-sev-info border-sev-info/30',
 }
 
 function ConfidenceBar({ value }: { value: number }) {
@@ -112,10 +112,10 @@ function ConfidenceBar({ value }: { value: number }) {
   const tone = pct >= 75 ? 'bg-green-500' : pct >= 50 ? 'bg-amber-500' : 'bg-red-500'
   return (
     <div className="inline-flex items-center gap-1.5">
-      <div className="w-20 h-1.5 bg-gray-800 rounded">
+      <div className="w-20 h-1.5 bg-cluster-card rounded">
         <div className={`h-1.5 rounded ${tone}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-xs font-mono text-gray-400 tabular-nums">{pct}%</span>
+      <span className="text-xs font-mono text-cluster-muted tabular-nums">{pct}%</span>
     </div>
   )
 }
@@ -197,7 +197,7 @@ export default function ErrorDetailPage() {
   }
 
   if (loading && !group) {
-    return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="w-6 h-6 animate-spin text-blue-400" /></div>
+    return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="w-6 h-6 animate-spin text-sev-info" /></div>
   }
 
   if (error || !group) {
@@ -206,13 +206,13 @@ export default function ErrorDetailPage() {
         <Link href="/errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
           <ArrowLeft className="w-4 h-4" /> Back to Errors
         </Link>
-        <div className="p-4 bg-red-900/30 border border-red-700 rounded text-red-300">{error || 'Not found'}</div>
+        <div className="p-4 bg-sev-crit/15 border border-sev-crit/30 rounded text-sev-crit">{error || 'Not found'}</div>
       </div>
     )
   }
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
       <Link href="/errors" className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Errors
       </Link>
@@ -220,14 +220,14 @@ export default function ErrorDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-white mb-2">{group.title}</h1>
-          <div className="flex items-center gap-3 text-sm text-gray-400 flex-wrap">
-            <span className="px-2 py-0.5 bg-gray-700 rounded">{group.service}</span>
+          <h1 className="text-xl font-bold text-cluster-text mb-2">{group.title}</h1>
+          <div className="flex items-center gap-3 text-sm text-cluster-muted flex-wrap">
+            <span className="px-2 py-0.5 bg-cluster-border/60 text-cluster-text rounded">{group.service}</span>
             <span>{group.namespace}</span>
-            <span className="font-mono text-xs text-gray-500">{group.reason}</span>
-            {group.exceptionType && <span className="font-mono text-xs text-orange-400">{group.exceptionType}</span>}
+            <span className="font-mono text-xs text-cluster-muted">{group.reason}</span>
+            {group.exceptionType && <span className="font-mono text-xs text-sev-high">{group.exceptionType}</span>}
             {group.faultKey && (
-              <Link href={`/errors/faults/${group.faultKey}`} className="font-mono text-xs text-purple-400 hover:underline">
+              <Link href={`/errors/faults/${group.faultKey}`} className="font-mono text-xs text-accent hover:underline">
                 fault: {group.faultKey.slice(0, 8)}…
               </Link>
             )}
@@ -237,18 +237,18 @@ export default function ErrorDetailPage() {
           {group.status === 'open' && (
             <>
               <button onClick={() => updateStatus('resolved')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-green-900/30 hover:bg-green-800/30 text-green-300 rounded">
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-sev-ok/15 hover:bg-sev-ok/25 text-sev-ok border border-sev-ok/30 rounded-lg">
                 <Check className="w-3.5 h-3.5" /> Resolve
               </button>
               <button onClick={() => updateStatus('ignored')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-gray-700 hover:bg-gray-600 text-gray-300 rounded">
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-cluster-border/50 hover:bg-cluster-border/80 text-cluster-text border border-cluster-border rounded-lg">
                 <EyeOff className="w-3.5 h-3.5" /> Ignore
               </button>
             </>
           )}
           {group.status !== 'open' && (
             <button onClick={() => updateStatus('open')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-gray-700 hover:bg-gray-600 text-gray-300 rounded">
+              className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-cluster-border/50 hover:bg-cluster-border/80 text-cluster-text border border-cluster-border rounded-lg">
               <RotateCcw className="w-3.5 h-3.5" /> Reopen
             </button>
           )}
@@ -257,16 +257,16 @@ export default function ErrorDetailPage() {
 
       {/* Phase 2.2 — near-duplicate suggestion */}
       {group.mergeSuggestion && (
-        <div className="mb-6 p-3 bg-purple-900/20 border border-purple-700/40 rounded-lg flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-purple-200">
-            <GitMerge className="w-4 h-4 text-purple-400" />
+        <div className="mb-6 p-3 bg-accent/10 border border-accent/25 rounded-lg flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-accent">
+            <GitMerge className="w-4 h-4 text-accent" />
             <span>
               Possible duplicate of <Link href={`/errors/${group.mergeSuggestion.targetId}`} className="font-mono underline">#{group.mergeSuggestion.targetId}</Link>{' '}
-              <span className="text-purple-400 font-mono text-xs">(score {group.mergeSuggestion.score.toFixed(2)})</span>
+              <span className="text-accent font-mono text-xs">(score {group.mergeSuggestion.score.toFixed(2)})</span>
             </span>
           </div>
           <button onClick={acceptMergeSuggestion}
-            className="px-3 py-1.5 text-xs bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 rounded">
+            className="px-3 py-1.5 text-xs bg-purple-600/30 hover:bg-purple-600/50 text-accent rounded">
             Merge into #{group.mergeSuggestion.targetId}
           </button>
         </div>
@@ -274,18 +274,18 @@ export default function ErrorDetailPage() {
 
       {/* Phase 3.1 — typed analysis (preferred over markdown blob) */}
       {group.analysis ? (
-        <div className="mb-6 p-4 bg-blue-900/10 border border-blue-700/30 rounded-lg">
+        <div className="mb-6 p-4 bg-sev-info/15 border border-sev-info/30 rounded-lg">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-blue-300 flex items-center gap-1.5">
+            <h3 className="text-sm font-medium text-sev-info flex items-center gap-1.5">
               <Sparkles className="w-4 h-4" /> AI Analysis
               {group.analysis.trigger && (
-                <span className="ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-gray-800 text-gray-400 rounded">
+                <span className="ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-cluster-card text-cluster-muted rounded">
                   {group.analysis.trigger}
                 </span>
               )}
             </h3>
             <div className="flex items-center gap-3">
-              <span className={`px-2 py-0.5 text-xs font-mono uppercase border rounded ${SEVERITY_CHIP[group.analysis.severity] || 'bg-gray-700 text-gray-300'}`}>
+              <span className={`px-2 py-0.5 text-xs font-mono uppercase border rounded ${SEVERITY_CHIP[group.analysis.severity] || 'bg-cluster-border/60 text-cluster-text'}`}>
                 {group.analysis.severity}
               </span>
               <ConfidenceBar value={group.analysis.confidence} />
@@ -293,32 +293,32 @@ export default function ErrorDetailPage() {
           </div>
           <dl className="space-y-3 text-sm">
             <div>
-              <dt className="text-xs uppercase text-gray-500 font-mono mb-1">Root cause</dt>
-              <dd className="text-gray-200">{group.analysis.rootCause}</dd>
+              <dt className="text-xs uppercase text-cluster-muted font-mono mb-1">Root cause</dt>
+              <dd className="text-cluster-text">{group.analysis.rootCause}</dd>
             </div>
             {group.analysis.impact && (
               <div>
-                <dt className="text-xs uppercase text-gray-500 font-mono mb-1">Impact</dt>
-                <dd className="text-gray-200">{group.analysis.impact}</dd>
+                <dt className="text-xs uppercase text-cluster-muted font-mono mb-1">Impact</dt>
+                <dd className="text-cluster-text">{group.analysis.impact}</dd>
               </div>
             )}
             {group.analysis.fix && (
               <div>
-                <dt className="text-xs uppercase text-gray-500 font-mono mb-1">Fix</dt>
-                <dd className="text-gray-200">{group.analysis.fix}</dd>
+                <dt className="text-xs uppercase text-cluster-muted font-mono mb-1">Fix</dt>
+                <dd className="text-cluster-text">{group.analysis.fix}</dd>
               </div>
             )}
             {group.analysis.evidence && group.analysis.evidence.length > 0 && (
               <div>
-                <dt className="text-xs uppercase text-gray-500 font-mono mb-1">Evidence</dt>
+                <dt className="text-xs uppercase text-cluster-muted font-mono mb-1">Evidence</dt>
                 <dd className="flex flex-wrap gap-2">
                   {group.analysis.evidence.map((e, i) => {
                     const href = e.kind === 'incident' ? `/incidents/${e.ref}` : null
                     const inner = (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-gray-800 border border-gray-700 rounded">
-                        <span className="font-mono text-gray-500">{e.kind}</span>
-                        <span className="text-gray-300">{e.ref}</span>
-                        {e.note && <span className="text-gray-500 italic">· {e.note}</span>}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-cluster-card border border-cluster-border rounded">
+                        <span className="font-mono text-cluster-muted">{e.kind}</span>
+                        <span className="text-cluster-text">{e.ref}</span>
+                        {e.note && <span className="text-cluster-muted italic">· {e.note}</span>}
                       </span>
                     )
                     return href
@@ -330,23 +330,23 @@ export default function ErrorDetailPage() {
             )}
           </dl>
           {group.analysis.model && (
-            <div className="mt-3 pt-2 border-t border-gray-700/50 text-xs text-gray-500 font-mono">
+            <div className="mt-3 pt-2 border-t border-cluster-border text-xs text-cluster-muted font-mono">
               {group.analysis.model} · {new Date(group.analysis.generatedAt).toLocaleString()}
             </div>
           )}
         </div>
       ) : group.aiSummary && (
-        <div className="mb-6 p-4 bg-blue-900/10 border border-blue-700/30 rounded-lg">
-          <h3 className="text-sm font-medium text-blue-400 mb-1">AI Summary <span className="text-[10px] font-mono text-gray-500 ml-1">(legacy)</span></h3>
-          <div className="text-sm text-gray-300 whitespace-pre-wrap">{group.aiSummary}</div>
+        <div className="mb-6 p-4 bg-sev-info/15 border border-sev-info/30 rounded-lg">
+          <h3 className="text-sm font-medium text-sev-info mb-1">AI Summary <span className="text-[10px] font-mono text-cluster-muted ml-1">(legacy)</span></h3>
+          <div className="text-sm text-cluster-text whitespace-pre-wrap">{group.aiSummary}</div>
         </div>
       )}
 
       {/* Phase 1.5 — context panel */}
       {context && ((context.incidents?.length || 0) + (context.recommendations?.length || 0) + (context.siblings?.length || 0) > 0) && (
-        <div className="mb-6 p-4 bg-gray-800/30 border border-gray-700/40 rounded-lg">
-          <h3 className="text-sm font-medium text-gray-300 mb-3 flex items-center gap-1.5">
-            <Info className="w-4 h-4 text-cyan-400" /> Context
+        <div className="mb-6 p-4 glass-panel border border-cluster-border rounded-lg">
+          <h3 className="text-sm font-medium text-cluster-text mb-3 flex items-center gap-1.5">
+            <Info className="w-4 h-4 text-sev-info" /> Context
           </h3>
           <div className="grid grid-cols-3 gap-4 text-sm">
             <ContextSection title="Open incidents" items={(context.incidents || []).map((i: any) => ({
@@ -370,17 +370,17 @@ export default function ErrorDetailPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <Stat icon={<AlertCircle className="w-4 h-4 text-red-400" />} label="Total occurrences" value={group.count.toLocaleString()} />
-        <Stat icon={<Clock className="w-4 h-4 text-gray-400" />} label="First seen" value={new Date(group.firstSeen).toLocaleString()} />
-        <Stat icon={<Clock className="w-4 h-4 text-blue-400" />} label="Last seen" value={new Date(group.lastSeen).toLocaleString()} />
-        <Stat icon={<Boxes className="w-4 h-4 text-purple-400" />} label="Last pod" value={group.lastPod || '-'} />
+        <Stat icon={<AlertCircle className="w-4 h-4 text-sev-crit" />} label="Total occurrences" value={group.count.toLocaleString()} />
+        <Stat icon={<Clock className="w-4 h-4 text-cluster-muted" />} label="First seen" value={new Date(group.firstSeen).toLocaleString()} />
+        <Stat icon={<Clock className="w-4 h-4 text-sev-info" />} label="Last seen" value={new Date(group.lastSeen).toLocaleString()} />
+        <Stat icon={<Boxes className="w-4 h-4 text-accent" />} label="Last pod" value={group.lastPod || '-'} />
       </div>
 
       {/* Sample stack trace */}
       {group.sampleStack && (
         <div className="mb-6">
-          <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-2">Stack Trace</h3>
-          <pre className="text-xs font-mono text-gray-300 bg-gray-900 border border-gray-700 rounded-lg p-4 overflow-auto max-h-80 whitespace-pre-wrap">
+          <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider mb-2">Stack Trace</h3>
+          <pre className="text-xs font-mono text-cluster-text bg-cluster-card border border-cluster-border rounded-lg p-4 overflow-auto max-h-80 whitespace-pre-wrap">
             {group.sampleStack}
           </pre>
         </div>
@@ -389,8 +389,8 @@ export default function ErrorDetailPage() {
       {/* Sample message */}
       {group.sampleMessage && !group.sampleStack && (
         <div className="mb-6">
-          <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-2">Sample Message</h3>
-          <pre className="text-xs font-mono text-gray-300 bg-gray-900 border border-gray-700 rounded-lg p-4 overflow-auto max-h-40 whitespace-pre-wrap">
+          <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider mb-2">Sample Message</h3>
+          <pre className="text-xs font-mono text-cluster-text bg-cluster-card border border-cluster-border rounded-lg p-4 overflow-auto max-h-40 whitespace-pre-wrap">
             {group.sampleMessage}
           </pre>
         </div>
@@ -398,62 +398,62 @@ export default function ErrorDetailPage() {
 
       {/* Phase 1.4 — occurrence filters */}
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">
+        <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider">
           Recent Occurrences
-          <span className="ml-2 normal-case text-gray-500 text-xs font-normal">
+          <span className="ml-2 normal-case text-cluster-muted text-xs font-normal">
             ({filteredCount === totalCount ? totalCount : `${filteredCount} of ${totalCount}`})
           </span>
         </h3>
         {evicted?.truncated && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-amber-300 bg-amber-900/20 border border-amber-700/30 px-2 py-0.5 rounded"
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-sev-warn bg-sev-warn/15 border border-sev-warn/30 px-2 py-0.5 rounded"
             title={`The ring buffer is full at ${evicted.cap}. Older events have been dropped — total count is the source of truth.`}>
             <AlertTriangle className="w-3 h-3" /> ≥ {evicted.cap} — older events evicted
           </span>
         )}
       </div>
-      <div className="grid grid-cols-4 gap-2 mb-3 text-xs">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 text-xs">
         <input
           placeholder="filter pod"
           value={pod}
           onChange={e => setPod(e.target.value)}
-          className="px-2 py-1.5 bg-gray-800 border border-gray-700 rounded text-gray-200"
+          className="px-2.5 py-1.5 bg-cluster-card border border-cluster-border rounded-lg text-cluster-text placeholder:text-cluster-muted"
         />
         <input
           placeholder="search message"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="px-2 py-1.5 bg-gray-800 border border-gray-700 rounded text-gray-200"
+          className="px-2.5 py-1.5 bg-cluster-card border border-cluster-border rounded-lg text-cluster-text placeholder:text-cluster-muted"
         />
         <input
           type="datetime-local"
           placeholder="from"
           value={from}
           onChange={e => setFrom(e.target.value)}
-          className="px-2 py-1.5 bg-gray-800 border border-gray-700 rounded text-gray-300"
+          className="px-2.5 py-1.5 bg-cluster-card border border-cluster-border rounded-lg text-cluster-text"
         />
         <input
           type="datetime-local"
           placeholder="to"
           value={to}
           onChange={e => setTo(e.target.value)}
-          className="px-2 py-1.5 bg-gray-800 border border-gray-700 rounded text-gray-300"
+          className="px-2.5 py-1.5 bg-cluster-card border border-cluster-border rounded-lg text-cluster-text"
         />
       </div>
 
       {occurrences.length === 0 ? (
-        <div className="text-center py-8 text-gray-500">
+        <div className="glass-panel border border-cluster-border rounded-xl text-center py-8 text-cluster-muted">
           {filteredCount === 0 && totalCount > 0 ? 'No occurrences match the current filter.' : 'No occurrences stored.'}
         </div>
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {occurrences.map((occ, i) => (
-            <div key={i} className="flex items-start gap-3 p-3 bg-gray-800/30 border border-gray-700/30 rounded-lg text-sm">
-              <span className="text-xs text-gray-500 shrink-0 w-36 tabular-nums">
+            <div key={i} className="flex items-start gap-3 p-3 glass-panel border border-cluster-border rounded-lg text-sm">
+              <span className="text-xs text-cluster-muted shrink-0 w-36 tabular-nums">
                 {new Date(occ.timestamp).toLocaleString()}
               </span>
-              <span className="text-xs text-gray-400 shrink-0 font-mono">{occ.pod}</span>
-              <span className="text-gray-300 flex-1 truncate">{occ.message}</span>
-              {occ.url && <span className="text-xs text-gray-500 font-mono shrink-0">{occ.url}</span>}
+              <span className="text-xs text-cluster-muted shrink-0 font-mono">{occ.pod}</span>
+              <span className="text-cluster-text flex-1 truncate">{occ.message}</span>
+              {occ.url && <span className="text-xs text-cluster-muted font-mono shrink-0">{occ.url}</span>}
             </div>
           ))}
         </div>
@@ -461,9 +461,9 @@ export default function ErrorDetailPage() {
 
       {/* Phase 2.3 — merged history */}
       {group.mergedFrom && group.mergedFrom.length > 0 && (
-        <div className="mt-6 p-3 bg-gray-800/30 border border-gray-700/40 rounded-lg">
-          <h3 className="text-sm font-medium text-gray-300 mb-2">Merged history</h3>
-          <ul className="space-y-1 text-xs font-mono text-gray-400">
+        <div className="mt-6 p-3 glass-panel border border-cluster-border rounded-xl">
+          <h3 className="text-sm font-medium text-cluster-text mb-2">Merged history</h3>
+          <ul className="space-y-1 text-xs font-mono text-cluster-muted">
             {group.mergedFrom.map(m => (
               <li key={m.id}>
                 #{m.id} ({m.fingerprint.slice(0, 8)}…) · {m.service} · +{m.count} events ·{' '}
@@ -476,9 +476,9 @@ export default function ErrorDetailPage() {
 
       {/* Link to workload */}
       {group.lastPod && (
-        <div className="mt-6 pt-4 border-t border-gray-700">
+        <div className="mt-6 pt-4 border-t border-cluster-border">
           <Link href={`/workloads/pods/${group.namespace}/${group.lastPod}?group=core&version=v1`}
-            className="text-sm text-blue-400 hover:text-blue-300 hover:underline inline-flex items-center gap-1">
+            className="text-sm text-accent hover:underline inline-flex items-center gap-1">
             View pod {group.lastPod} in Workloads <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
@@ -489,9 +489,9 @@ export default function ErrorDetailPage() {
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="p-3 bg-gray-800/50 border border-gray-700/50 rounded-lg">
-      <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-1">{icon}{label}</div>
-      <div className="text-sm font-medium text-white">{value}</div>
+    <div className="p-3 glass-panel border border-cluster-border rounded-xl">
+      <div className="flex items-center gap-1.5 text-xs text-cluster-muted mb-1">{icon}{label}</div>
+      <div className="text-sm font-medium text-cluster-text">{value}</div>
     </div>
   )
 }
@@ -502,15 +502,15 @@ function ContextSection({ title, items }: {
 }) {
   return (
     <div>
-      <div className="text-xs uppercase text-gray-500 font-mono mb-1">{title} ({items.length})</div>
+      <div className="text-xs uppercase text-cluster-muted font-mono mb-1">{title} ({items.length})</div>
       {items.length === 0 ? (
-        <div className="text-xs text-gray-600 italic">none</div>
+        <div className="text-xs text-cluster-muted italic">none</div>
       ) : (
         <ul className="space-y-1">
           {items.slice(0, 5).map((it, i) => (
             <li key={i} className="text-xs">
-              <Link href={it.href} className="text-cyan-300 hover:underline">{it.label}</Link>
-              {it.note && <div className="text-gray-500 truncate" title={it.note}>{it.note}</div>}
+              <Link href={it.href} className="text-sev-info hover:underline">{it.label}</Link>
+              {it.note && <div className="text-cluster-muted truncate" title={it.note}>{it.note}</div>}
             </li>
           ))}
         </ul>

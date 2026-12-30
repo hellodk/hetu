@@ -77,15 +77,15 @@ function MarkdownPre({ children }: { children?: React.ReactNode }) {
   return (
     <InCodeBlock.Provider value={true}>
       <div className="relative group mt-2 mb-2">
-        <pre ref={preRef} className="bg-gray-900 rounded p-3 overflow-x-auto pr-10">{children}</pre>
+        <pre ref={preRef} className="bg-cluster-card rounded p-3 overflow-x-auto pr-10">{children}</pre>
         <button
           onClick={handleCopy}
-          className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity bg-gray-700 hover:bg-gray-600"
+          className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity bg-cluster-border/60 hover:bg-cluster-border/60"
           title="Copy code"
         >
           {copied
-            ? <Check className="w-3.5 h-3.5 text-green-400" />
-            : <Copy className="w-3.5 h-3.5 text-gray-400" />}
+            ? <Check className="w-3.5 h-3.5 text-sev-ok" />
+            : <Copy className="w-3.5 h-3.5 text-cluster-muted" />}
         </button>
       </div>
     </InCodeBlock.Provider>
@@ -292,8 +292,8 @@ export default function IncidentDetailPage() {
     }
   }
 
-  if (loading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="w-6 h-6 animate-spin text-blue-400" /></div>
-  if (!incident) return <div className="p-6"><div className="p-4 bg-red-900/30 border border-red-700 rounded text-red-300">Incident not found</div></div>
+  if (loading) return <div className="flex justify-center items-center min-h-[50vh]"><Loader2 className="w-6 h-6 animate-spin text-sev-info" /></div>
+  if (!incident) return <div className="p-6"><div className="p-4 bg-sev-crit/15 border border-sev-crit/30 rounded text-sev-crit">Incident not found</div></div>
 
   const rca = incident.rcaReport
 
@@ -307,48 +307,48 @@ export default function IncidentDetailPage() {
       <div className="flex items-start justify-between mb-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-2xl font-bold text-white">INC-{incident.id}</h1>
-            <span className={`px-2 py-0.5 text-xs rounded ${
-              incident.severity === 'critical' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' :
-              incident.severity === 'high' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300' :
-              'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300'
+            <h1 className="text-2xl font-bold text-cluster-text num">INC-{incident.id}</h1>
+            <span className={`px-2 py-0.5 text-xs rounded border ${
+              incident.severity === 'critical' ? 'bg-sev-crit/15 text-sev-crit border-sev-crit/30' :
+              incident.severity === 'high' ? 'bg-sev-high/15 text-sev-high border-sev-high/30' :
+              'bg-sev-warn/15 text-sev-warn border-sev-warn/30'
             }`}>{incident.severity}</span>
-            <span className="px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">{incident.status}</span>
+            <span className="px-2 py-0.5 text-xs bg-cluster-border/60 text-cluster-text rounded">{incident.status}</span>
           </div>
-          <p className="text-sm text-gray-400">{incident.summary}</p>
+          <p className="text-sm text-cluster-muted">{incident.summary}</p>
         </div>
         <button onClick={regenerateRCA} disabled={regenerating}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-purple-600 hover:bg-purple-500 text-white rounded disabled:opacity-50">
+          className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-sm">
           {regenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
           {rca ? 'Regenerate RCA' : 'Run RCA'}
         </button>
       </div>
 
       {/* Signal Timeline */}
-      <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+      <h2 className="text-lg font-semibold text-cluster-text mb-3 flex items-center gap-2">
         <Clock className="w-4 h-4" /> Signal Timeline ({incident.signals?.length || 0})
       </h2>
       <div className="space-y-2 mb-8">
         {(incident.signals || []).map((sig, i) => (
-          <div key={i} className="flex items-start gap-3 p-3 bg-gray-800/30 border border-gray-700/30 rounded-lg">
-            <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${
-              sig.severity === 'critical' ? 'bg-red-500' :
-              sig.severity === 'high' ? 'bg-orange-400' : 'bg-yellow-400'
+          <div key={i} className="flex items-start gap-3 p-3 glass-panel border border-cluster-border rounded-xl">
+            <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
+              sig.severity === 'critical' ? 'bg-sev-crit' :
+              sig.severity === 'high' ? 'bg-sev-high' : 'bg-sev-warn'
             }`} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-xs px-1.5 py-0.5 bg-gray-700 rounded text-gray-400">{sig.source}</span>
-                <span className="text-white font-medium">{sig.kind}</span>
-                <span className="text-gray-500">—</span>
-                <span className="text-gray-300 truncate">{sig.title}</span>
+                <span className="text-xs px-1.5 py-0.5 bg-cluster-border/60 rounded text-cluster-muted">{sig.source}</span>
+                <span className="text-cluster-text font-medium">{sig.kind}</span>
+                <span className="text-cluster-muted">—</span>
+                <span className="text-cluster-text/90 truncate">{sig.title}</span>
               </div>
-              <div className="text-xs text-gray-500 mt-0.5">
+              <div className="text-xs text-cluster-muted mt-0.5">
                 {[sig.namespace, sig.pod || sig.service].filter(Boolean).join('/') || 'cluster-wide'}
                 {' '}&bull;{' '}
                 {new Date(sig.timestamp).toLocaleTimeString()}
               </div>
               {sig.details && (
-                <p className="text-xs text-gray-400 mt-1 leading-relaxed">{sig.details}</p>
+                <p className="text-xs text-cluster-muted mt-1 leading-relaxed">{sig.details}</p>
               )}
             </div>
           </div>
@@ -357,11 +357,11 @@ export default function IncidentDetailPage() {
 
       {/* RCA in progress */}
       {!rca && regenerating && (
-        <div className="flex items-center gap-3 p-4 bg-purple-900/10 border border-purple-700/30 rounded-lg mb-6">
-          <Loader2 className="w-4 h-4 animate-spin text-purple-400 shrink-0" />
+        <div className="flex items-center gap-3 p-4 bg-accent/10 border border-accent/25 rounded-lg mb-6">
+          <Loader2 className="w-4 h-4 animate-spin text-accent shrink-0" />
           <div>
-            <p className="text-sm text-purple-300 font-medium">Running Root Cause Analysis…</p>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-sm text-accent font-medium">Running Root Cause Analysis…</p>
+            <p className="text-xs text-cluster-muted mt-0.5">
               {rcaPhase || 'AI is analysing signals and correlating cluster state'}
             </p>
           </div>
@@ -371,42 +371,42 @@ export default function IncidentDetailPage() {
       {/* RCA Report */}
       {rca && (
         <div className="space-y-6">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            <Zap className="w-4 h-4 text-purple-400" /> Root Cause Analysis
-            <span className="text-xs text-gray-500 font-normal">by {rca.model} &bull; {new Date(rca.createdAt).toLocaleString()}</span>
+          <h2 className="text-lg font-semibold text-cluster-text flex items-center gap-2">
+            <Zap className="w-4 h-4 text-accent" /> Root Cause Analysis
+            <span className="text-xs text-cluster-muted font-normal">by {rca.model} &bull; {new Date(rca.createdAt).toLocaleString()}</span>
           </h2>
 
           {/* Summary */}
-          <div className="p-4 bg-purple-900/10 border border-purple-700/30 rounded-lg">
-            <p className="text-sm text-gray-200">{rca.summary}</p>
+          <div className="p-4 glass-panel bg-accent/10 border border-accent/25 rounded-xl">
+            <p className="text-sm text-cluster-text">{rca.summary}</p>
           </div>
 
           {/* Root Cause */}
-          <div className="p-4 bg-gray-800/50 border border-gray-700/50 rounded-lg">
-            <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-400" /> Root Cause
-              <span className="text-xs text-gray-500">confidence: {(rca.rootCause.confidence * 100).toFixed(0)}%</span>
+          <div className="p-4 glass-panel border border-cluster-border rounded-xl">
+            <h3 className="text-sm font-medium text-cluster-muted mb-2 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-sev-crit" /> Root Cause
+              <span className="text-xs text-cluster-muted num">confidence: {(rca.rootCause.confidence * 100).toFixed(0)}%</span>
             </h3>
-            <p className="text-sm font-medium text-white mb-1">{rca.rootCause.primary}</p>
-            <p className="text-sm text-gray-400">{rca.rootCause.description}</p>
+            <p className="text-sm font-medium text-cluster-text mb-1">{rca.rootCause.primary}</p>
+            <p className="text-sm text-cluster-muted">{rca.rootCause.description}</p>
           </div>
 
           {/* Remediation */}
           {rca.remediation?.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-2">
-                <Wrench className="w-4 h-4 text-blue-400" /> Remediation Steps
+              <h3 className="text-sm font-medium text-cluster-muted mb-2 flex items-center gap-2">
+                <Wrench className="w-4 h-4 text-accent" /> Remediation Steps
               </h3>
               <div className="space-y-2">
                 {rca.remediation.map((step, i) => (
-                  <div key={i} className="flex items-start gap-3 p-3 bg-gray-800/30 border border-gray-700/30 rounded-lg">
-                    <span className="text-xs font-bold text-gray-500 mt-0.5">{i + 1}</span>
+                  <div key={i} className="flex items-start gap-3 p-3 glass-panel border border-cluster-border rounded-xl">
+                    <span className="text-xs font-bold text-cluster-muted mt-0.5 num">{i + 1}</span>
                     <div className="flex-1">
-                      <p className="text-sm text-gray-200">{step.step}</p>
-                      <div className="flex gap-3 mt-1 text-xs text-gray-500">
-                        <span>Risk: <span className={step.risk === 'high' ? 'text-red-400' : step.risk === 'medium' ? 'text-yellow-400' : 'text-green-400'}>{step.risk}</span></span>
+                      <p className="text-sm text-cluster-text">{step.step}</p>
+                      <div className="flex gap-3 mt-1 text-xs text-cluster-muted">
+                        <span>Risk: <span className={step.risk === 'high' ? 'text-sev-crit' : step.risk === 'medium' ? 'text-sev-warn' : 'text-sev-ok'}>{step.risk}</span></span>
                         <span>Effort: {step.estimatedEffort}</span>
-                        {step.automatable && <span className="text-blue-400">automatable</span>}
+                        {step.automatable && <span className="text-accent">automatable</span>}
                       </div>
                     </div>
                   </div>
@@ -418,14 +418,14 @@ export default function IncidentDetailPage() {
           {/* Evidence */}
           {rca.evidence?.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-green-400" /> Evidence
+              <h3 className="text-sm font-medium text-cluster-muted mb-2 flex items-center gap-2">
+                <Shield className="w-4 h-4 text-sev-ok" /> Evidence
               </h3>
               <div className="space-y-1">
                 {rca.evidence.map((ev, i) => (
-                  <div key={i} className="p-2 bg-gray-800/30 rounded text-xs">
-                    <span className="text-gray-500">[{ev.type}] </span>
-                    <span className="text-gray-300">{ev.snippet || ev.ref}</span>
+                  <div key={i} className="p-2.5 glass-panel border border-cluster-border rounded-lg text-xs">
+                    <span className="text-cluster-muted font-mono">[{ev.type}] </span>
+                    <span className="text-cluster-text">{ev.snippet || ev.ref}</span>
                   </div>
                 ))}
               </div>
@@ -435,17 +435,17 @@ export default function IncidentDetailPage() {
           {/* Preventive Measures */}
           {rca.preventiveMeasures?.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-green-400" /> Preventive Measures
+              <h3 className="text-sm font-medium text-cluster-muted mb-2 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-sev-ok" /> Preventive Measures
               </h3>
-              <ul className="list-disc list-inside text-sm text-gray-300 space-y-1">
+              <ul className="list-disc list-inside text-sm text-cluster-text space-y-1">
                 {rca.preventiveMeasures.map((m, i) => <li key={i}>{m}</li>)}
               </ul>
             </div>
           )}
 
           {/* Token usage */}
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-cluster-muted">
             Tokens: {rca.promptTokens} prompt + {rca.outputTokens} output
           </div>
         </div>
@@ -455,21 +455,21 @@ export default function IncidentDetailPage() {
       <div className="mt-8 pt-6 border-t border-cluster-border">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-cluster-muted flex items-center gap-2">
-            <Bot className="w-4 h-4 text-blue-400" /> Ask AI
+            <Bot className="w-4 h-4 text-sev-info" /> Ask AI
           </h3>
           {chatHistory.length > 0 && !confirmClear && (
             <button
               onClick={() => setConfirmClear(true)}
-              className="text-xs text-gray-600 hover:text-gray-400 transition-colors"
+              className="text-xs text-cluster-muted hover:text-cluster-muted transition-colors"
             >
               Clear history
             </button>
           )}
           {confirmClear && (
             <span className="flex items-center gap-2 text-xs">
-              <span className="text-gray-500">Clear all history?</span>
-              <button onClick={() => { setChatHistory([]); localStorage.removeItem(`incident-chat-${id}`); localStorage.removeItem(`incident-chat-conv-${id}`); convIdRef.current = null; setConfirmClear(false) }} className="text-red-400 hover:text-red-300 transition-colors">Yes</button>
-              <button onClick={() => setConfirmClear(false)} className="text-gray-500 hover:text-gray-400 transition-colors">No</button>
+              <span className="text-cluster-muted">Clear all history?</span>
+              <button onClick={() => { setChatHistory([]); localStorage.removeItem(`incident-chat-${id}`); localStorage.removeItem(`incident-chat-conv-${id}`); convIdRef.current = null; setConfirmClear(false) }} className="text-sev-crit hover:text-sev-crit transition-colors">Yes</button>
+              <button onClick={() => setConfirmClear(false)} className="text-cluster-muted hover:text-cluster-muted transition-colors">No</button>
             </span>
           )}
         </div>
@@ -485,11 +485,11 @@ export default function IncidentDetailPage() {
             {chatHistory.map(msg => (
               <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
                 <span className={`mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${
-                  msg.role === 'user' ? 'bg-blue-600' : 'bg-purple-900/60 border border-purple-700/40'
+                  msg.role === 'user' ? 'bg-blue-600' : 'bg-accent/10 border border-accent/25'
                 }`}>
                   {msg.role === 'user'
                     ? <User className="w-3.5 h-3.5 text-white" />
-                    : <Bot className="w-3.5 h-3.5 text-purple-300" />}
+                    : <Bot className="w-3.5 h-3.5 text-accent" />}
                 </span>
                 <div className={`flex-1 min-w-0 rounded-lg px-3 py-2.5 text-sm ${
                   msg.role === 'user'
@@ -531,7 +531,7 @@ export default function IncidentDetailPage() {
                         </div>
                       )}
                       {msg.error && (
-                        <p data-testid="incident-chat-error" className="mt-1 text-xs text-red-400">{msg.error}</p>
+                        <p data-testid="incident-chat-error" className="mt-1 text-xs text-sev-crit">{msg.error}</p>
                       )}
                     </>
                   ) : (
@@ -542,13 +542,13 @@ export default function IncidentDetailPage() {
             ))}
             {asking && (
               <div className="flex gap-2.5">
-                <span className="mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center bg-purple-900/60 border border-purple-700/40">
-                  <Bot className="w-3.5 h-3.5 text-purple-300" />
+                <span className="mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center bg-accent/10 border border-accent/25">
+                  <Bot className="w-3.5 h-3.5 text-accent" />
                 </span>
-                <div className="flex items-center gap-1.5 px-3 py-2.5 bg-gray-800/60 border border-gray-700/50 rounded-lg">
-                  <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce [animation-delay:0ms]" />
-                  <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce [animation-delay:150ms]" />
-                  <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce [animation-delay:300ms]" />
+                <div className="flex items-center gap-1.5 px-3 py-2.5 glass-panel border border-cluster-border rounded-lg">
+                  <span className="w-1.5 h-1.5 bg-cluster-muted rounded-full animate-bounce [animation-delay:0ms]" />
+                  <span className="w-1.5 h-1.5 bg-cluster-muted rounded-full animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 bg-cluster-muted rounded-full animate-bounce [animation-delay:300ms]" />
                 </div>
               </div>
             )}
@@ -566,17 +566,17 @@ export default function IncidentDetailPage() {
             disabled={asking}
             aria-label="Ask AI a question about this incident"
             placeholder={chatHistory.length === 0 ? 'Ask about this incident — e.g. "What is the affected pod?"' : 'Follow up…'}
-            className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-600 disabled:opacity-60"
+            className="flex-1 bg-cluster-card border border-cluster-border rounded-lg px-3 py-2 text-sm text-cluster-text placeholder:text-cluster-muted focus:outline-none focus:border-accent disabled:opacity-60"
           />
           <button
             onClick={askAI}
             disabled={asking || !question.trim()}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm disabled:opacity-50 transition-colors"
+            className="btn-primary px-4 py-2 text-sm"
           >
             {asking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </button>
         </div>
-        <p className="text-xs text-gray-600 mt-2">
+        <p className="text-xs text-cluster-muted mt-2">
           AI answers using live cluster context{incident?.rcaReport ? ', the RCA report' : ''} and incident signals.
         </p>
       </div>

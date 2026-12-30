@@ -99,20 +99,20 @@ function detectLogLevel(line: string): LogLevel {
 
 function getLogLevelBg(level: LogLevel): string {
   switch (level) {
-    case 'error': return 'bg-red-950/60'
-    case 'warn': return 'bg-yellow-950/40'
-    case 'debug': return 'text-gray-500'
+    case 'error': return 'bg-sev-crit/10'
+    case 'warn': return 'bg-sev-warn/10'
+    case 'debug': return 'text-cluster-muted'
     default: return ''
   }
 }
 
 function getLogLevelColor(level: LogLevel): string {
   switch (level) {
-    case 'error': return 'text-red-400'
-    case 'warn': return 'text-yellow-400'
-    case 'debug': return 'text-gray-500'
-    case 'info': return 'text-gray-300'
-    default: return 'text-gray-300'
+    case 'error': return 'text-sev-crit'
+    case 'warn': return 'text-sev-warn'
+    case 'debug': return 'text-cluster-muted'
+    case 'info': return 'text-cluster-text'
+    default: return 'text-cluster-text'
   }
 }
 
@@ -131,34 +131,34 @@ function formatAge(ts: string | undefined): string {
 
 function getPodPhaseColor(phase: string | undefined): string {
   switch (phase?.toLowerCase()) {
-    case 'running': return 'bg-green-900/50 text-green-300 border-green-700/50'
-    case 'succeeded': return 'bg-blue-900/50 text-blue-300 border-blue-700/50'
-    case 'pending': return 'bg-yellow-900/50 text-yellow-300 border-yellow-700/50'
-    case 'failed': return 'bg-red-900/50 text-red-300 border-red-700/50'
-    default: return 'bg-gray-700 text-gray-300 border-gray-600'
+    case 'running': return 'bg-sev-ok/15 text-sev-ok border-sev-ok/30'
+    case 'succeeded': return 'bg-sev-info/15 text-sev-info border-sev-info/30'
+    case 'pending': return 'bg-sev-warn/15 text-sev-warn border-yellow-700/50'
+    case 'failed': return 'bg-sev-crit/15 text-sev-crit border-sev-crit/30'
+    default: return 'bg-cluster-border/60 text-cluster-text border-cluster-border'
   }
 }
 
 function getContainerStateBadge(cs: ContainerStatus): { label: string; cls: string } {
-  if (cs.state?.running) return { label: 'Running', cls: 'bg-green-900/50 text-green-300' }
+  if (cs.state?.running) return { label: 'Running', cls: 'bg-sev-ok/15 text-sev-ok' }
   if (cs.state?.waiting) {
     const reason = cs.state.waiting.reason || 'Waiting'
-    if (reason === 'CrashLoopBackOff') return { label: reason, cls: 'bg-red-900/50 text-red-300' }
-    return { label: reason, cls: 'bg-yellow-900/50 text-yellow-300' }
+    if (reason === 'CrashLoopBackOff') return { label: reason, cls: 'bg-sev-crit/15 text-sev-crit' }
+    return { label: reason, cls: 'bg-sev-warn/15 text-sev-warn' }
   }
   if (cs.state?.terminated) {
     const reason = cs.state.terminated.reason || 'Terminated'
     const code = cs.state.terminated.exitCode
-    if (code === 0) return { label: `${reason} (0)`, cls: 'bg-gray-700 text-gray-300' }
-    return { label: `${reason} (${code})`, cls: 'bg-red-900/50 text-red-300' }
+    if (code === 0) return { label: `${reason} (0)`, cls: 'bg-cluster-border/60 text-cluster-text' }
+    return { label: `${reason} (${code})`, cls: 'bg-sev-crit/15 text-sev-crit' }
   }
-  return { label: 'Unknown', cls: 'bg-gray-700 text-gray-300' }
+  return { label: 'Unknown', cls: 'bg-cluster-border/60 text-cluster-text' }
 }
 
 // Pod name color hashing for multi-pod log view
 const POD_COLORS = [
-  'text-cyan-400', 'text-pink-400', 'text-amber-400', 'text-violet-400',
-  'text-emerald-400', 'text-rose-400', 'text-sky-400', 'text-orange-400',
+  'text-sev-info', 'text-pink-400', 'text-sev-warn', 'text-violet-400',
+  'text-emerald-400', 'text-rose-400', 'text-sky-400', 'text-sev-high',
   'text-teal-400', 'text-fuchsia-400', 'text-lime-400', 'text-indigo-400',
 ]
 function podColor(name: string): string {
@@ -371,15 +371,15 @@ function LogStreamPanel({
   }
 
   return (
-    <div className="flex flex-col h-full border-t border-gray-700/50 bg-gray-900/50">
+    <div className="flex flex-col h-full border-t border-cluster-border bg-cluster-bg/70">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-gray-700/50 bg-gray-800/30 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-cluster-border glass-panel text-xs">
         {/* Container selector (single-pod mode only) */}
         {!allPodsMode && availableContainers.length > 1 && (
           <select
             value={selectedContainer}
             onChange={e => setSelectedContainer(e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded px-1.5 py-1 text-xs text-white"
+            className="bg-cluster-card border border-cluster-border rounded px-1.5 py-1 text-xs text-white"
           >
             {availableContainers.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -390,7 +390,7 @@ function LogStreamPanel({
           <button
             onClick={() => setAllPodsMode(!allPodsMode)}
             className={`px-2 py-1 rounded text-xs transition-colors ${
-              allPodsMode ? 'bg-purple-700 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'
+              allPodsMode ? 'bg-purple-700 text-white' : 'bg-cluster-card text-cluster-muted hover:text-cluster-text'
             }`}
           >
             {allPodsMode ? `All ${pods.length} pods` : 'All pods'}
@@ -399,54 +399,54 @@ function LogStreamPanel({
 
         {/* Connection */}
         <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`} />
-        <span className="text-gray-500">{connected ? 'Live' : 'Off'}</span>
+        <span className="text-cluster-muted">{connected ? 'Live' : 'Off'}</span>
 
         {/* Level pills */}
         <div className="flex items-center gap-0.5 ml-1">
           <button
             onClick={() => setLevelFilter('all')}
-            className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400'}`}
+            className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-cluster-card text-cluster-muted'}`}
           >All</button>
           {levelCounts.error > 0 && (
             <button
               onClick={() => setLevelFilter(levelFilter === 'error' ? 'all' : 'error')}
-              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'error' ? 'bg-red-700 text-white' : 'bg-gray-800 text-red-400 hover:bg-red-900/50'}`}
+              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'error' ? 'bg-red-700 text-white' : 'bg-cluster-card text-sev-crit hover:bg-sev-crit/15'}`}
             >ERR {levelCounts.error}</button>
           )}
           {levelCounts.warn > 0 && (
             <button
               onClick={() => setLevelFilter(levelFilter === 'warn' ? 'all' : 'warn')}
-              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'warn' ? 'bg-yellow-700 text-white' : 'bg-gray-800 text-yellow-400 hover:bg-yellow-900/50'}`}
+              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'warn' ? 'bg-yellow-700 text-white' : 'bg-cluster-card text-sev-warn hover:bg-sev-warn/15'}`}
             >WARN {levelCounts.warn}</button>
           )}
           {levelCounts.info > 0 && (
             <button
               onClick={() => setLevelFilter(levelFilter === 'info' ? 'all' : 'info')}
-              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'info' ? 'bg-blue-700 text-white' : 'bg-gray-800 text-blue-400 hover:bg-blue-900/50'}`}
+              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'info' ? 'bg-blue-700 text-white' : 'bg-cluster-card text-sev-info hover:bg-sev-info/15'}`}
             >INFO</button>
           )}
           {levelCounts.debug > 0 && (
             <button
               onClick={() => setLevelFilter(levelFilter === 'debug' ? 'all' : 'debug')}
-              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'debug' ? 'bg-gray-600 text-white' : 'bg-gray-800 text-gray-500 hover:bg-gray-700'}`}
+              className={`px-1.5 py-0.5 rounded text-xs ${levelFilter === 'debug' ? 'bg-gray-600 text-white' : 'bg-cluster-card text-cluster-muted hover:bg-cluster-border/60'}`}
             >DBG</button>
           )}
         </div>
 
         <span className="flex-1" />
-        <span className="text-gray-500">{filteredLines.length} lines</span>
+        <span className="text-cluster-muted">{filteredLines.length} lines</span>
 
         <button
           onClick={() => { setShowSearch(!showSearch); if (!showSearch) setTimeout(() => searchInputRef.current?.focus(), 50) }}
-          className={`p-1 rounded ${showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}
+          className={`p-1 rounded ${showSearch ? 'bg-blue-600 text-white' : 'text-cluster-muted hover:text-cluster-text'}`}
           title="Search (Ctrl+F)"
         >
           <Search className="w-3 h-3" />
         </button>
-        <button onClick={() => { setLines([]); lineIdRef.current = 0 }} className="p-1 text-gray-400 hover:text-white rounded" title="Clear">
+        <button onClick={() => { setLines([]); lineIdRef.current = 0 }} className="p-1 text-cluster-muted hover:text-cluster-text rounded" title="Clear">
           <Trash2 className="w-3 h-3" />
         </button>
-        <button onClick={downloadLogs} className="p-1 text-gray-400 hover:text-white rounded" title="Download">
+        <button onClick={downloadLogs} className="p-1 text-cluster-muted hover:text-cluster-text rounded" title="Download">
           <Download className="w-3 h-3" />
         </button>
         {!following && (
@@ -464,27 +464,27 @@ function LogStreamPanel({
             <ArrowDown className="w-3 h-3" /> Follow
           </button>
         )}
-        <button onClick={onClose} className="p-1 text-gray-400 hover:text-white rounded" title="Close logs">
+        <button onClick={onClose} className="p-1 text-cluster-muted hover:text-cluster-text rounded" title="Close logs">
           <X className="w-3 h-3" />
         </button>
       </div>
 
       {/* Search bar */}
       {showSearch && (
-        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-gray-700/50 bg-gray-800/50">
-          <Search className="w-3 h-3 text-gray-500" />
+        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-cluster-border glass-panel">
+          <Search className="w-3 h-3 text-cluster-muted" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search logs..."
-            className="flex-1 bg-transparent text-xs text-white placeholder-gray-500 outline-none"
+            className="flex-1 bg-transparent text-xs text-white placeholder:text-cluster-muted outline-none"
           />
           {searchTerm && (
-            <span className="text-xs text-gray-500">{filteredLines.length} matches</span>
+            <span className="text-xs text-cluster-muted">{filteredLines.length} matches</span>
           )}
-          <button onClick={() => { setShowSearch(false); setSearchTerm('') }} className="text-gray-400 hover:text-white">
+          <button onClick={() => { setShowSearch(false); setSearchTerm('') }} className="text-cluster-muted hover:text-cluster-text">
             <X className="w-3 h-3" />
           </button>
         </div>
@@ -497,7 +497,7 @@ function LogStreamPanel({
         className="flex-1 overflow-auto font-mono text-xs leading-5 p-2 min-h-0"
       >
         {filteredLines.length === 0 && (
-          <div className="text-gray-600 text-center py-4">
+          <div className="text-cluster-muted text-center py-4">
             {lines.length === 0 ? 'Waiting for log output...' : 'No lines match filters'}
           </div>
         )}
@@ -507,7 +507,7 @@ function LogStreamPanel({
             className={`whitespace-pre-wrap break-all hover:bg-white/5 px-1 ${getLogLevelBg(line.level)}`}
           >
             {line.timestamp && (
-              <span className="text-gray-600 mr-2 select-none">{line.timestamp.slice(11, 23)}</span>
+              <span className="text-cluster-muted mr-2 select-none">{line.timestamp.slice(11, 23)}</span>
             )}
             {line.podName && (
               <span className={`${podColor(line.podName)} mr-1.5 select-none`}>[{line.podName.slice(-20)}]</span>
@@ -583,21 +583,21 @@ function DetailPanel({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-700/50 bg-gray-800/30">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-cluster-border glass-panel">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-white truncate">{row.name}</h2>
-            <button onClick={onClose} className="text-gray-500 hover:text-white ml-auto flex-shrink-0">
+            <h2 className="text-sm font-semibold text-cluster-text truncate">{row.name}</h2>
+            <button onClick={onClose} className="text-cluster-muted hover:text-cluster-text ml-auto flex-shrink-0">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
+          <div className="flex items-center gap-2 mt-1 text-xs text-cluster-muted">
             <span>{ns}</span>
-            <span className="text-gray-600">/</span>
+            <span className="text-cluster-muted">/</span>
             <span>{kind}</span>
             {row.age && (
               <>
-                <span className="text-gray-600">|</span>
+                <span className="text-cluster-muted">|</span>
                 <span>{row.age}</span>
               </>
             )}
@@ -606,7 +606,7 @@ function DetailPanel({
       </div>
 
       {/* Status + Key Info */}
-      <div className="px-4 py-3 border-b border-gray-700/30 space-y-2.5">
+      <div className="px-4 py-3 border-b border-cluster-border space-y-2.5">
         {/* Status badge */}
         <div className="flex items-center gap-2">
           {row.status && (
@@ -615,12 +615,12 @@ function DetailPanel({
             </span>
           )}
           {(kind === 'deployments' || kind === 'statefulsets' || kind === 'replicasets') && (
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-cluster-muted">
               {row.readyReplicas ?? 0}/{row.desiredReplicas ?? 0} ready
             </span>
           )}
           {isPod && row.readyContainers !== undefined && (
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-cluster-muted">
               {row.readyContainers}/{row.totalContainers} containers ready
             </span>
           )}
@@ -630,26 +630,26 @@ function DetailPanel({
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
           {isPod && row.nodeName && (
             <>
-              <span className="text-gray-500">Node</span>
-              <span className="text-gray-300 font-mono truncate">{row.nodeName}</span>
+              <span className="text-cluster-muted">Node</span>
+              <span className="text-cluster-text font-mono truncate">{row.nodeName}</span>
             </>
           )}
           {isPod && row.restarts !== undefined && (
             <>
-              <span className="text-gray-500">Restarts</span>
-              <span className={`font-mono ${(row.restarts || 0) > 0 ? 'text-yellow-400' : 'text-gray-300'}`}>{row.restarts}</span>
+              <span className="text-cluster-muted">Restarts</span>
+              <span className={`font-mono ${(row.restarts || 0) > 0 ? 'text-sev-warn' : 'text-cluster-text'}`}>{row.restarts}</span>
             </>
           )}
           {row.serviceType && (
             <>
-              <span className="text-gray-500">Type</span>
-              <span className="text-gray-300">{row.serviceType}</span>
+              <span className="text-cluster-muted">Type</span>
+              <span className="text-cluster-text">{row.serviceType}</span>
             </>
           )}
           {row.clusterIP && (
             <>
-              <span className="text-gray-500">Cluster IP</span>
-              <span className="text-gray-300 font-mono">{row.clusterIP}</span>
+              <span className="text-cluster-muted">Cluster IP</span>
+              <span className="text-cluster-text font-mono">{row.clusterIP}</span>
             </>
           )}
         </div>
@@ -657,7 +657,7 @@ function DetailPanel({
         {/* Detail link */}
         <Link
           href={`/workloads/${kind}/${ns || '_cluster'}/${row.name}?group=${group}&version=${version}`}
-          className="inline-block text-xs text-blue-400 hover:text-blue-300 hover:underline mt-1"
+          className="inline-block text-xs text-sev-info hover:text-sev-info hover:underline mt-1"
         >
           View full detail page &rarr;
         </Link>
@@ -665,16 +665,16 @@ function DetailPanel({
 
       {/* Child Pods (for workload owners) */}
       {isWorkloadOwner && (
-        <div className="border-b border-gray-700/30">
+        <div className="border-b border-cluster-border">
           <div className="px-4 py-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-400">
+            <span className="text-xs font-medium text-cluster-muted">
               Pods {loadingPods ? '' : `(${childPods.length})`}
             </span>
             {childPods.length > 0 && (
               <button
                 onClick={() => setShowLogs(!showLogs)}
                 className={`text-xs px-2 py-0.5 rounded transition-colors ${
-                  showLogs ? 'bg-green-700 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'
+                  showLogs ? 'bg-green-700 text-white' : 'bg-cluster-card text-cluster-muted hover:text-cluster-text'
                 }`}
               >
                 {showLogs ? 'Hide Logs' : 'Show Logs'}
@@ -683,7 +683,7 @@ function DetailPanel({
           </div>
           {loadingPods && (
             <div className="px-4 pb-3">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
+              <Loader2 className="w-4 h-4 animate-spin text-sev-info" />
             </div>
           )}
           {!loadingPods && childPods.length > 0 && (
@@ -702,14 +702,14 @@ function DetailPanel({
                     key={name}
                     onClick={() => setSelectedPod(name)}
                     className={`flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer text-xs transition-colors ${
-                      isSelected ? 'bg-blue-900/30 border border-blue-700/50' : 'hover:bg-white/5 border border-transparent'
+                      isSelected ? 'bg-sev-info/15 border border-sev-info/30' : 'hover:bg-white/5 border border-transparent'
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
                       phase === 'Running' ? 'bg-green-400' : phase === 'Pending' ? 'bg-yellow-400' : 'bg-red-400'
                     }`} />
-                    <span className="text-gray-300 font-mono truncate flex-1">{name}</span>
-                    <span className="text-gray-500">{readyCt}/{totalCt}</span>
+                    <span className="text-cluster-text font-mono truncate flex-1">{name}</span>
+                    <span className="text-cluster-muted">{readyCt}/{totalCt}</span>
                     {restarts > 0 && (
                       <span className="text-yellow-500">{restarts}x</span>
                     )}
@@ -744,34 +744,34 @@ function DetailPanel({
         const pod = childPods.find(p => p.metadata.name === selectedPod)
         if (!pod) return null
         return (
-          <div className="px-4 py-2 border-b border-gray-700/30 space-y-1.5 text-xs">
+          <div className="px-4 py-2 border-b border-cluster-border space-y-1.5 text-xs">
             <div className="flex items-center gap-2">
               <span className={`px-1.5 py-0.5 rounded text-[10px] border ${getPodPhaseColor(pod.status.phase)}`}>
                 {pod.status.phase}
               </span>
-              <span className="text-gray-400 font-mono">{selectedPod}</span>
+              <span className="text-cluster-muted font-mono">{selectedPod}</span>
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px]">
               {pod.status?.podIP && (
                 <>
-                  <span className="text-gray-500">Pod IP</span>
-                  <span className="text-gray-300 font-mono">{pod.status.podIP}</span>
+                  <span className="text-cluster-muted">Pod IP</span>
+                  <span className="text-cluster-text font-mono">{pod.status.podIP}</span>
                 </>
               )}
               {pod.status?.hostIP && (
                 <>
-                  <span className="text-gray-500">Host IP</span>
-                  <span className="text-gray-300 font-mono">{pod.status.hostIP}</span>
+                  <span className="text-cluster-muted">Host IP</span>
+                  <span className="text-cluster-text font-mono">{pod.status.hostIP}</span>
                 </>
               )}
               {pod.spec?.nodeName && (
                 <>
-                  <span className="text-gray-500">Node</span>
-                  <span className="text-gray-300 font-mono truncate">{pod.spec.nodeName}</span>
+                  <span className="text-cluster-muted">Node</span>
+                  <span className="text-cluster-text font-mono truncate">{pod.spec.nodeName}</span>
                 </>
               )}
-              <span className="text-gray-500">Restarts</span>
-              <span className="text-gray-300 font-mono">
+              <span className="text-cluster-muted">Restarts</span>
+              <span className="text-cluster-text font-mono">
                 {(pod.status?.containerStatuses || []).reduce((s, c) => s + (c.restartCount || 0), 0)}
               </span>
             </div>
@@ -781,10 +781,10 @@ function DetailPanel({
 
       {/* Show logs button for pods */}
       {isPod && !showLogs && (
-        <div className="px-4 py-2 border-b border-gray-700/30">
+        <div className="px-4 py-2 border-b border-cluster-border">
           <button
             onClick={() => setShowLogs(true)}
-            className="text-xs px-2 py-1 rounded bg-gray-800 text-gray-400 hover:text-white transition-colors"
+            className="text-xs px-2 py-1 rounded bg-cluster-card text-cluster-muted hover:text-cluster-text transition-colors"
           >
             Show Logs
           </button>
@@ -877,11 +877,11 @@ export default function ResourceListPage() {
   const statusIcon = (row: ResourceRow) => {
     const s = row.status?.toLowerCase()
     if (s === 'running' || s === 'active' || s === 'bound' || row.ready === 'True')
-      return <CheckCircle className="w-4 h-4 text-green-400" />
+      return <CheckCircle className="w-4 h-4 text-sev-ok" />
     if (s === 'pending' || s === 'terminating')
-      return <Clock className="w-4 h-4 text-yellow-400" />
+      return <Clock className="w-4 h-4 text-sev-warn" />
     if (s === 'failed' || s === 'crashloopbackoff' || s === 'error')
-      return <AlertCircle className="w-4 h-4 text-red-400" />
+      return <AlertCircle className="w-4 h-4 text-sev-crit" />
     return null
   }
 
@@ -892,7 +892,7 @@ export default function ResourceListPage() {
         <div className="p-6 flex-1 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-white">{displayKind}</h1>
+            <h1 className="text-2xl font-bold text-cluster-text">{displayKind}</h1>
             <button
               onClick={fetchResources}
               className="flex items-center gap-2 px-3 py-1.5 text-sm bg-cluster-border/40 hover:bg-cluster-border/60 rounded-md text-cluster-text transition-colors"
@@ -908,7 +908,7 @@ export default function ResourceListPage() {
               <select
                 value={nsFilter}
                 onChange={e => { setNsFilter(e.target.value); setPage(0) }}
-                className="bg-gray-800 border border-gray-700 rounded-md px-3 py-1.5 text-sm text-white"
+                className="bg-cluster-card border border-cluster-border rounded-md px-3 py-1.5 text-sm text-white"
               >
                 <option value="">All namespaces</option>
                 {namespaces.map(ns => (
@@ -917,23 +917,23 @@ export default function ResourceListPage() {
               </select>
             )}
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cluster-muted" />
               <input
                 type="text"
                 placeholder="Filter by name..."
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(0) }}
-                className="w-full pl-9 pr-3 py-1.5 bg-gray-800 border border-gray-700 rounded-md text-sm text-white placeholder-gray-500"
+                className="w-full pl-9 pr-3 py-1.5 bg-cluster-card border border-cluster-border rounded-md text-sm text-white placeholder:text-cluster-muted"
               />
             </div>
-            <span className="text-sm text-gray-400 self-center">
+            <span className="text-sm text-cluster-muted self-center">
               {items.length} resource{items.length !== 1 ? 's' : ''}
             </span>
           </div>
 
           {/* Error */}
           {error && (
-            <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded-md text-sm text-red-300">
+            <div className="mb-4 p-3 bg-sev-crit/15 border border-sev-crit/30 rounded-md text-sm text-sev-crit">
               {error}
             </div>
           )}
@@ -941,30 +941,30 @@ export default function ResourceListPage() {
           {/* Loading */}
           {loading && (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+              <Loader2 className="w-6 h-6 animate-spin text-sev-info" />
             </div>
           )}
 
           {/* Table */}
           {!loading && items.length > 0 && (
             <>
-              <div className="overflow-x-auto rounded-lg border border-gray-700">
+              <div className="overflow-x-auto rounded-lg border border-cluster-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-800/50">
+                  <thead className="glass-panel">
                     <tr>
-                      <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Name</th>
-                      {isNamespaced && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Namespace</th>}
-                      <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Status</th>
-                      <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Age</th>
-                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Ready</th>}
-                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Restarts</th>}
-                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Node</th>}
+                      <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Name</th>
+                      {isNamespaced && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Namespace</th>}
+                      <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Status</th>
+                      <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Age</th>
+                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Ready</th>}
+                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Restarts</th>}
+                      {kind === 'pods' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Node</th>}
                       {(kind === 'deployments' || kind === 'statefulsets' || kind === 'replicasets') && (
-                        <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Ready</th>
+                        <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Ready</th>
                       )}
-                      {kind === 'services' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Type</th>}
-                      {kind === 'services' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Cluster IP</th>}
-                      {kind === 'nodes' && <th className="text-left px-4 py-2.5 text-gray-400 font-medium">Ready</th>}
+                      {kind === 'services' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Type</th>}
+                      {kind === 'services' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Cluster IP</th>}
+                      {kind === 'nodes' && <th className="text-left px-4 py-2.5 text-cluster-muted font-medium">Ready</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-700/50">
@@ -976,36 +976,36 @@ export default function ResourceListPage() {
                           onClick={() => setSelected(isActive ? null : row)}
                           className={`cursor-pointer transition-colors ${
                             isActive
-                              ? 'bg-blue-900/20 border-l-2 border-l-blue-500'
+                              ? 'bg-sev-info/15 border-l-2 border-l-blue-500'
                               : 'hover:bg-white/5 border-l-2 border-l-transparent'
                           }`}
                         >
                           <td className="px-4 py-2.5">
-                            <span className="text-blue-400">{row.name}</span>
+                            <span className="text-sev-info">{row.name}</span>
                           </td>
-                          {isNamespaced && <td className="px-4 py-2.5 text-gray-400">{row.namespace}</td>}
+                          {isNamespaced && <td className="px-4 py-2.5 text-cluster-muted">{row.namespace}</td>}
                           <td className="px-4 py-2.5">
                             <span className="flex items-center gap-1.5">
                               {statusIcon(row)}
-                              <span className="text-gray-300">{row.status || '-'}</span>
+                              <span className="text-cluster-text">{row.status || '-'}</span>
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-gray-400">{row.age || '-'}</td>
+                          <td className="px-4 py-2.5 text-cluster-muted">{row.age || '-'}</td>
                           {kind === 'pods' && (
-                            <td className="px-4 py-2.5 text-gray-300">
+                            <td className="px-4 py-2.5 text-cluster-text">
                               {row.readyContainers ?? '-'}/{row.totalContainers ?? '-'}
                             </td>
                           )}
-                          {kind === 'pods' && <td className="px-4 py-2.5 text-gray-400">{row.restarts ?? '-'}</td>}
-                          {kind === 'pods' && <td className="px-4 py-2.5 text-gray-400">{row.nodeName || '-'}</td>}
+                          {kind === 'pods' && <td className="px-4 py-2.5 text-cluster-muted">{row.restarts ?? '-'}</td>}
+                          {kind === 'pods' && <td className="px-4 py-2.5 text-cluster-muted">{row.nodeName || '-'}</td>}
                           {(kind === 'deployments' || kind === 'statefulsets' || kind === 'replicasets') && (
-                            <td className="px-4 py-2.5 text-gray-300">
+                            <td className="px-4 py-2.5 text-cluster-text">
                               {row.readyReplicas ?? 0}/{row.desiredReplicas ?? 0}
                             </td>
                           )}
-                          {kind === 'services' && <td className="px-4 py-2.5 text-gray-400">{row.serviceType || '-'}</td>}
-                          {kind === 'services' && <td className="px-4 py-2.5 text-gray-400 font-mono text-xs">{row.clusterIP || '-'}</td>}
-                          {kind === 'nodes' && <td className="px-4 py-2.5 text-gray-300">{row.ready || '-'}</td>}
+                          {kind === 'services' && <td className="px-4 py-2.5 text-cluster-muted">{row.serviceType || '-'}</td>}
+                          {kind === 'services' && <td className="px-4 py-2.5 text-cluster-muted font-mono text-xs">{row.clusterIP || '-'}</td>}
+                          {kind === 'nodes' && <td className="px-4 py-2.5 text-cluster-text">{row.ready || '-'}</td>}
                         </tr>
                       )
                     })}
@@ -1015,7 +1015,7 @@ export default function ResourceListPage() {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between mt-4 text-sm text-gray-400">
+                <div className="flex items-center justify-between mt-4 text-sm text-cluster-muted">
                   <span>Page {page + 1} of {totalPages}</span>
                   <div className="flex gap-2">
                     <button
@@ -1040,7 +1040,7 @@ export default function ResourceListPage() {
 
           {/* Empty state */}
           {!loading && items.length === 0 && !error && (
-            <div className="text-center py-12 text-gray-500">
+            <div className="text-center py-12 text-cluster-muted">
               No {displayKind.toLowerCase()} found
               {nsFilter && ` in namespace "${nsFilter}"`}
               {search && ` matching "${search}"`}
@@ -1051,7 +1051,7 @@ export default function ResourceListPage() {
 
       {/* RIGHT PANEL: detail sidebar */}
       {selected && (
-        <div className="w-[40%] border-l border-gray-700 bg-gray-900/60 flex flex-col overflow-hidden">
+        <div className="w-[40%] border-l border-cluster-border bg-cluster-bg/70 flex flex-col overflow-hidden">
           <DetailPanel
             key={`${selected.namespace}/${selected.name}`}
             row={selected}

@@ -168,13 +168,13 @@ export default function TriagePage() {
   }
 
   return (
-    <div className="min-h-screen bg-cluster-bg text-cluster-text" style={{ fontFamily: 'var(--font-body)' }}>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="min-h-screen text-cluster-text" style={{ fontFamily: 'var(--font-body)' }}>
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
         {/* header */}
         <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-cluster-muted" style={{ fontFamily: 'var(--font-mono)' }}>Triage board</p>
-            <h1 className="mt-1.5 text-3xl font-semibold" style={{ fontFamily: 'var(--font-display)' }}>Find the fire, not the smoke.</h1>
+            <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-cluster-muted">Triage board</p>
+            <h1 className="mt-1.5 text-2xl font-semibold text-cluster-text tracking-tight">Triage Board</h1>
             <p className="mt-2 text-sm text-cluster-muted max-w-2xl">
               {totals.grand.toLocaleString()} open issues · <span className="text-sev-crit font-semibold">{totals.crit.toLocaleString()} critical</span>.
               The density map shows where risk concentrates; the spine says what to touch first.
@@ -188,12 +188,12 @@ export default function TriagePage() {
 
         {/* severity ledger */}
         <div className="mb-5">
-          <div className="flex h-3.5 rounded-md overflow-hidden border border-cluster-border bg-cluster-card" role="img" aria-label="Issues by severity">
+          <div className="flex h-3.5 rounded-md overflow-hidden border border-cluster-border glass-panel" role="img" aria-label="Issues by severity">
             {(['crit', 'high', 'warn'] as Sev[]).map(s => totals[s] > 0 && (
               <span key={s} className={LEDGER_BG[s]} style={{ width: `${(totals[s] / (totals.grand || 1)) * 100}%` }} title={`${SEV[s].label}: ${totals[s]}`} />
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2" style={{ fontFamily: 'var(--font-mono)' }}>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
             {(['crit', 'high', 'warn'] as Sev[]).map(s => (
               <span key={s} className="text-[11.5px] text-cluster-muted flex items-center gap-1.5">
                 <i className={`inline-block w-2.5 h-2.5 rounded-sm ${LEDGER_BG[s]}`} />
@@ -205,7 +205,7 @@ export default function TriagePage() {
 
         {/* weight toggle */}
         <div className="flex items-center gap-3 flex-wrap mb-4">
-          <div className="inline-flex rounded-lg border border-cluster-border bg-cluster-card p-0.5" role="group" aria-label="Weight the map by">
+          <div className="inline-flex rounded-xl border border-cluster-border glass-panel p-0.5" role="group" aria-label="Weight the map by">
             {(['count', 'impact'] as const).map(w => (
               <button key={w} onClick={() => setWeight(w)} aria-pressed={weight === w}
                 className={`px-3.5 py-1.5 text-sm font-semibold rounded-md transition-colors ${weight === w ? 'bg-[rgb(var(--accent))] text-white' : 'text-cluster-muted hover:text-cluster-text'}`}>
@@ -225,7 +225,7 @@ export default function TriagePage() {
             <Loader2 className="w-5 h-5 animate-spin" /> Loading the issue space…
           </div>
         ) : !cells.length ? (
-          <div className="rounded-xl border border-cluster-border bg-cluster-card py-24 text-center text-cluster-muted">
+          <div className="rounded-xl border border-cluster-border glass-panel py-24 text-center text-cluster-muted">
             No open issues. The cluster is clear.
           </div>
         ) : (
@@ -234,7 +234,7 @@ export default function TriagePage() {
             <section className="rounded-xl border border-cluster-border bg-cluster-card overflow-hidden" data-testid="triage-map-panel">
               <div className="flex items-center justify-between px-4 py-3 border-b border-cluster-border">
                 <h2 className="text-sm font-semibold">The issue space</h2>
-                <span className="text-[11.5px] text-cluster-muted" style={{ fontFamily: 'var(--font-mono)' }}>area = volume · click to scope</span>
+                <span className="text-[11.5px] text-cluster-muted">area = volume · click to scope</span>
               </div>
               <div ref={setMapEl} className="relative w-full" style={{ height: 452 }} data-testid="triage-map">
                 {laid.map(c => {
@@ -281,11 +281,11 @@ export default function TriagePage() {
                 ) : spine.map(c => (
                   <div key={c.id} id={`spine-${c.id}`}
                     className={`grid grid-cols-[auto_1fr_auto] gap-3 items-center px-4 py-3 border-b border-cluster-border last:border-b-0 transition-colors ${selected === c.id ? 'bg-cluster-border/25' : 'hover:bg-cluster-border/15'}`}>
-                    <span className={`text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded border ${ROW_BADGE[c.sev]}`} style={{ fontFamily: 'var(--font-mono)' }}>{SEV[c.sev].label}</span>
+                    <span className={`text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded border ${ROW_BADGE[c.sev]}`}>{SEV[c.sev].label}</span>
                     <div className="min-w-0">
                       <div className="text-[13.5px] font-semibold flex items-baseline gap-2 flex-wrap">
                         {c.label}
-                        <span className="text-[11px] text-cluster-muted font-medium" style={{ fontFamily: 'var(--font-mono)' }}>{c.section}</span>
+                        <span className="text-[11px] text-cluster-muted font-medium">{c.section}</span>
                       </div>
                       <div className="text-[12.5px] text-cluster-muted mt-0.5">
                         <b className="text-cluster-text" style={{ fontFamily: 'var(--font-mono)' }}>{c.count.toLocaleString()}</b> — {c.why}

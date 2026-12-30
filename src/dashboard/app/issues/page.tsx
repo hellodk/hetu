@@ -96,10 +96,10 @@ function HealthRing({ score }: { score: number | null }) {
           }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 30, color: color ?? 'var(--color-cluster-muted)', lineHeight: 1 }}>
+        <span className="font-mono font-semibold tabular-nums" style={{ fontSize: 30, color: color ?? 'var(--color-cluster-muted)', lineHeight: 1 }}>
           {display}%
         </span>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.12em', marginTop: 4 }}
+        <span style={{ fontSize: 9, letterSpacing: '0.12em', marginTop: 4 }}
               className="text-cluster-muted uppercase">Health</span>
       </div>
     </div>
@@ -130,7 +130,7 @@ function CategoryDrilldown({ categoryId, counts, onClose }: {
 
   const header = (title: string) => (
     <div className="flex items-center justify-between mb-3">
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
+      <span style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
             className="text-cluster-muted">{title}</span>
       <button onClick={onClose} className="text-cluster-muted hover:text-cluster-text transition-colors p-1">
         <X className="w-4 h-4" />
@@ -181,7 +181,7 @@ function CategoryDrilldown({ categoryId, counts, onClose }: {
     return (
       <div className="rounded-b-xl border border-t-0 border-cluster-border bg-cluster-bg overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3 border-b border-cluster-border">
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
+          <span style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
                 className="text-cluster-muted">App Errors — open groups</span>
           <div className="flex items-center gap-3">
             <Link href="/errors" className="text-xs text-cluster-muted hover:text-cluster-text flex items-center gap-1 transition-colors">
@@ -426,7 +426,7 @@ export default function IssuesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-cluster-bg">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="flex items-center gap-3 text-cluster-muted">
           <Loader2 className="w-5 h-5 animate-spin" />
           <span className="text-sm">Loading issues…</span>
@@ -436,22 +436,22 @@ export default function IssuesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cluster-bg"
+    <div className="min-h-screen"
          style={{ fontFamily: 'var(--font-body)' }}>
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-6 space-y-5">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-5">
 
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase' }}
+            <p style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase' }}
                className="text-cluster-muted mb-1.5">Issues Dashboard</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-cluster-text">Cluster Health</h1>
+            <h1 className="text-2xl font-semibold text-cluster-text">Cluster Health</h1>
             <p className="text-sm text-cluster-muted mt-1">
               {grandTotal} active issues across {categories.filter(c => c.total > 0).length} categories
             </p>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>
+            <div className="flex items-center gap-1.5" style={{ fontSize: 11 }}>
               <span className="w-1.5 h-1.5 rounded-full bg-sev-ok animate-pulse flex-shrink-0" />
               <span className="text-cluster-muted">Live</span>
             </div>
@@ -467,7 +467,7 @@ export default function IssuesPage() {
         </div>
 
         {/* ── Health Hero ── */}
-        <div className="rounded-xl border border-cluster-border bg-cluster-card p-6 md:p-8 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 md:gap-8 items-center">
+        <div className="rounded-xl border border-cluster-border glass-panel p-6 md:p-8 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 md:gap-8 items-center">
           <HealthRing score={healthScore} />
 
           <div>
@@ -510,7 +510,7 @@ export default function IssuesPage() {
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 26, lineHeight: 1, fontWeight: 500 }} className={text}>
                   {count}
                 </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: 3 }}
+                <span style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: 3 }}
                       className="text-cluster-muted">{label}</span>
               </div>
             ))}
@@ -521,9 +521,9 @@ export default function IssuesPage() {
         {actionItems.length > 0 && (
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 500 }}
+              <span style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 500 }}
                     className="text-sev-crit dark:text-sev-crit">⚡ Needs Action Now</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700 }}
+              <span style={{ fontSize: 10, fontWeight: 700 }}
                     className="px-1.5 py-0.5 rounded bg-sev-crit text-cluster-bg">
                 {actionItems.length}
               </span>
@@ -542,7 +542,7 @@ export default function IssuesPage() {
                 const navLabel = item.id === 'errors' ? '→ Errors' : item.id === 'events' ? '→ Events' : item.id === 'security' ? '→ Security' : '→ Workloads'
                 return (
                   <div key={item.id}
-                    className="flex items-center gap-3 px-4 py-3.5 bg-cluster-card border border-cluster-border rounded-xl hover:bg-cluster-card/80 transition-colors"
+                    className="flex items-center gap-3 px-4 py-3.5 glass-panel border border-cluster-border rounded-xl hover:glass-panel/80 transition-colors"
                     style={{ borderLeft: `3px solid ${leftCol}` }}>
                     <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isCrit ? 'bg-sev-crit' : isHigh ? 'bg-sev-high' : 'bg-sev-warn'}`}
                           style={{ boxShadow: `0 0 6px ${leftCol}` }} />
@@ -551,11 +551,11 @@ export default function IssuesPage() {
                       <p className="text-xs text-cluster-muted mt-0.5">{item.desc}</p>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+                      <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}
                             className={`px-2 py-0.5 rounded border ${tagCls}`}>
                         {item.severity}
                       </span>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }} className="text-cluster-muted">
+                      <span style={{ fontSize: 11 }} className="text-cluster-muted">
                         {item.total}
                       </span>
                       <Link href={navHref}
@@ -590,7 +590,7 @@ export default function IssuesPage() {
                     : 'border-transparent text-cluster-muted hover:bg-cluster-card hover:text-cluster-text'
                 }`}>
                 {t.label}
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, marginLeft: 6, opacity: t.count === 0 ? 0.5 : 0.85 }}
+                <span style={{ fontSize: 11, marginLeft: 6, opacity: t.count === 0 ? 0.5 : 0.85 }}
                       className={hasCrit && t.count > 0 ? 'text-sev-crit dark:text-sev-crit' : ''}>
                   {t.count}
                 </span>
@@ -601,7 +601,7 @@ export default function IssuesPage() {
 
         {/* ── Category Breakdown ── */}
         <div>
-          <p style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
+          <p style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
              className="text-cluster-muted mb-2.5">Category Breakdown</p>
 
           <div className="flex flex-col gap-0.5">
@@ -644,7 +644,7 @@ export default function IssuesPage() {
                         <div className={`h-full rounded-full transition-all duration-1000 ${cat.barColor}`}
                              style={{ width: barWidth }} />
                       </div>
-                      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, marginTop: 5 }}
+                      <p style={{ fontSize: 11, marginTop: 5 }}
                          className={cat.total === 0 ? 'text-sev-ok dark:text-sev-ok' : 'text-cluster-muted'}>
                         {cat.total === 0 ? 'All clear' : cat.desc}
                       </p>
@@ -654,7 +654,7 @@ export default function IssuesPage() {
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                       {cat.total > 0 && cat.chips.slice(0, 3).map(chip => (
                         <span key={chip}
-                              style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }}
+                              style={{ fontSize: 10 }}
                               className="px-1.5 py-0.5 rounded border border-cluster-border text-cluster-muted">
                           {chip}
                         </span>
@@ -688,14 +688,14 @@ export default function IssuesPage() {
         {health?.topIssues && health.topIssues.length > 0 && activeTab === 'all' && (
           <div>
             <div className="flex items-center gap-2 mb-2.5">
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
+              <span style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase' }}
                     className="text-cluster-muted">🤖 AI-Analyzed Issues</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }}
+              <span style={{ fontSize: 10 }}
                     className="px-2 py-0.5 rounded border border-cluster-border/50 bg-accent/10 text-accent dark:text-accent">
                 {health.topIssues.length} findings
               </span>
             </div>
-            <div className="bg-cluster-card border border-cluster-border rounded-xl overflow-hidden divide-y divide-cluster-border/60">
+            <div className="glass-panel border border-cluster-border rounded-xl overflow-hidden divide-y divide-cluster-border/60">
               {health.topIssues.map(issue => {
                 const sevDot = issue.severity === 'critical' ? 'bg-sev-crit'
                   : issue.severity === 'high' ? 'bg-sev-high'
@@ -713,11 +713,11 @@ export default function IssuesPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-medium text-cluster-text">{issue.title}</p>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}
+                        <span style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}
                               className={`px-1.5 py-0.5 rounded-full border ${sevBadge}`}>
                           {issue.severity}
                         </span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }}
+                        <span style={{ fontSize: 10 }}
                               className="px-1.5 py-0.5 rounded-full border border-cluster-border/60 text-cluster-muted">
                           {issue.category}
                         </span>

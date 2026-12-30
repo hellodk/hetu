@@ -216,7 +216,7 @@ export default function SecurityPage() {
     : 'border-red-500/30'
 
   return (
-    <div className="min-h-screen bg-cluster-bg">
+    <div className="min-h-screen">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-5">
 
         {/* ── Header ── */}
@@ -224,7 +224,7 @@ export default function SecurityPage() {
           <div className="flex items-center gap-3">
             <Shield className="w-6 h-6 text-orange-500" />
             <div>
-              <h1 className="text-2xl font-bold text-cluster-text">Security Findings</h1>
+              <h1 className="text-2xl font-semibold text-cluster-text">Security Findings</h1>
               <p className="text-sm text-cluster-muted mt-0.5">CIS Kubernetes Benchmark · RBAC · Pod Security · Network Policies</p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function SecurityPage() {
             <button
               onClick={runScan}
               disabled={scanning}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white rounded-lg font-medium transition-colors"
+              className="btn-primary flex items-center gap-1.5 px-4 py-2 text-sm font-medium"
             >
               {scanning
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -284,7 +284,7 @@ export default function SecurityPage() {
             </div>
 
             {/* Total findings */}
-            <div className="p-4 rounded-xl border border-cluster-border bg-cluster-card">
+            <div className="p-4 rounded-xl border border-cluster-border glass-panel">
               <div className="text-xs text-cluster-muted mb-1">Total Findings</div>
               <div className="text-3xl font-mono font-bold text-cluster-text">{summary.totalFindings}</div>
               <div className="text-xs text-cluster-muted mt-1">
@@ -308,7 +308,7 @@ export default function SecurityPage() {
 
         {/* ── CIS Controls pass/fail panel ── */}
         {summary && (
-          <div className="rounded-xl border border-cluster-border bg-cluster-card overflow-hidden">
+          <div className="rounded-xl border border-cluster-border glass-panel overflow-hidden">
             <button
               onClick={() => setCisPanelOpen(o => !o)}
               className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-cluster-border/20 transition-colors"
@@ -395,7 +395,7 @@ export default function SecurityPage() {
         )}
 
         {/* ── Trivy vulnerability report ── */}
-        <div className="p-4 rounded-xl border border-cluster-border bg-cluster-card">
+        <div className="p-4 rounded-xl border border-cluster-border glass-panel">
           <div className="flex items-center gap-2 mb-2">
             <Shield className="w-4 h-4 text-cluster-muted" />
             <span className="text-sm font-semibold text-cluster-text">Trivy Vulnerability Analysis</span>
@@ -438,7 +438,7 @@ export default function SecurityPage() {
                 onClick={() => setCategoryFilter(tab.key)}
                 className={`px-3 py-1.5 text-sm transition-colors ${
                   categoryFilter === tab.key
-                    ? 'bg-orange-500 text-white'
+                    ? 'bg-accent text-white'
                     : 'bg-cluster-card text-cluster-muted hover:text-cluster-text hover:bg-cluster-border/40'
                 }`}
               >
@@ -496,7 +496,7 @@ export default function SecurityPage() {
               <button
                 onClick={runScan}
                 disabled={scanning}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-60"
+                className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-medium"
               >
                 <Play className="w-3.5 h-3.5" />
                 Run Scan Now
@@ -507,7 +507,7 @@ export default function SecurityPage() {
 
         {/* ── Findings list ── */}
         {!loading && filtered.length > 0 && (
-          <div className="rounded-xl border border-cluster-border bg-cluster-card overflow-hidden">
+          <div className="rounded-xl border border-cluster-border glass-panel overflow-hidden">
             <div className="divide-y divide-cluster-border/60">
               {visible.map(f => (
                 <div key={f.id}>
@@ -554,7 +554,7 @@ export default function SecurityPage() {
                         <div>
                           <p className="text-xs font-semibold text-cluster-muted uppercase tracking-wide mb-2">Affected Resources</p>
                           <div className="flex flex-wrap gap-1.5">
-                            {f.affectedResources.map((r, i) => {
+                            {(f.affectedResources ?? []).map((r, i) => {
                               const parts = r.split('/')
                               const ns = parts.length >= 2 ? parts[0] : null
                               let href: string | null = null

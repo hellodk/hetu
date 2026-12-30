@@ -183,7 +183,7 @@ function DashboardSkeleton() {
     <div className="min-h-screen" aria-busy="true" aria-label="Loading dashboard">
       {/* Header Skeleton */}
       <header className="border-b border-cluster-border bg-cluster-card/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="skeleton-circle w-8 h-8" />
@@ -198,7 +198,7 @@ function DashboardSkeleton() {
         </div>
       </header>
 
-      <main className="max-w-[1800px] mx-auto px-4 sm:px-6 py-6">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
         {/* Score Cards Skeleton */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
           {[1, 2, 3, 4, 5].map(i => (
@@ -552,16 +552,16 @@ export default function Dashboard() {
 
   const displayReport: HealthReport = report
 
-  const criticalIssueCount = displayReport.topIssues.filter(i => i.severity === 'critical').length
+  const criticalIssueCount = (displayReport.topIssues ?? []).filter(i => i.severity === 'critical').length
   const isMockProfile = (displayReport.status?.profile ?? 'live') === 'mock'
 
   // Get tab label with count
   const getTabLabel = (tabId: TabId) => {
     switch (tabId) {
       case 'issues':
-        return `Issues (${displayReport.topIssues.length})`
+        return `Issues (${(displayReport.topIssues ?? []).length})`
       case 'recommendations':
-        return `Recommendations (${displayReport.recommendations.length})`
+        return `Recommendations (${(displayReport.recommendations ?? []).length})`
       default:
         return TABS.find(t => t.id === tabId)?.label || tabId
     }
@@ -601,7 +601,7 @@ export default function Dashboard() {
       )}
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1 max-w-[1800px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-6" ref={mainContentRef}>
+      <main id="main-content" className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6" ref={mainContentRef}>
         {/*
           Score cards OR diagnostic panel.
 
@@ -694,7 +694,7 @@ export default function Dashboard() {
               <>
                 <CoreDNSHealth />
                 <IssuesList
-                  issues={displayReport.topIssues.slice(0, 3)}
+                  issues={(displayReport.topIssues ?? []).slice(0, 3)}
                   onViewAll={() => setActiveTab('issues')}
                 />
               </>
@@ -733,7 +733,7 @@ export default function Dashboard() {
 
       {/* Footer */}
       <footer className="border-t border-cluster-border mt-auto py-4">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 text-center text-cluster-muted text-sm">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 text-center text-cluster-muted text-sm">
           <p>
             Hetu v{displayReport.version || '—'}
             <span className="hidden sm:inline"> | </span>

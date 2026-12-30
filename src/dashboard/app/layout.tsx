@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk, Newsreader, Fraunces, JetBrains_Mono, Roboto } from 'next/font/google'
+import { Inter, Space_Grotesk, JetBrains_Mono, Roboto } from 'next/font/google'
 import './globals.css'
 import { Navigation } from '@/components/Navigation'
 import { GlobalSearch } from '@/components/GlobalSearch'
@@ -17,24 +17,6 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-space-grotesk',
-  display: 'swap',
-})
-
-// Display — graphite (secondary fallback for Fraunces)
-const newsreader = Newsreader({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-newsreader',
-  display: 'swap',
-})
-
-// Display — graphite + prism (variable with optical sizing)
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  weight: 'variable',
-  axes: ['SOFT', 'opsz'],
-  variable: '--font-fraunces',
   display: 'swap',
 })
 
@@ -65,8 +47,6 @@ export const metadata: Metadata = {
 const fontVars = [
   inter.variable,
   spaceGrotesk.variable,
-  newsreader.variable,
-  fraunces.variable,
   jetbrainsMono.variable,
   roboto.variable,
 ].join(' ')

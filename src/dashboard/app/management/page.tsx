@@ -292,11 +292,11 @@ export default function ManagementPage() {
         }
       `}</style>
 
-      <div style={{ padding: '32px 40px', maxWidth: 1100, margin: '0 auto' }}>
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
           <div>
-            <h1 style={{ fontSize: 28, fontWeight: 300, color: 'rgb(var(--cluster-text))', margin: 0, lineHeight: 1.2 }}>
+            <h1 className="text-2xl font-semibold text-cluster-text">
               Executive Summary
             </h1>
             <p style={{ fontSize: 13, color: 'rgb(var(--cluster-muted))', margin: '6px 0 0' }}>

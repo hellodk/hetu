@@ -45,10 +45,10 @@ export default function AnomaliesPage() {
 
   const severityBadge = (severity: string) => {
     const styles: Record<string, string> = {
-      critical: 'bg-red-900/30 text-red-300',
-      high: 'bg-orange-900/30 text-orange-300',
-      medium: 'bg-yellow-900/30 text-yellow-300',
-      low: 'bg-gray-700 text-gray-400',
+      critical: 'bg-sev-crit/15 text-sev-crit border border-sev-crit/30',
+      high: 'bg-sev-high/15 text-sev-high border border-sev-high/30',
+      medium: 'bg-sev-warn/15 text-sev-warn border border-sev-warn/30',
+      low: 'bg-cluster-border/50 text-cluster-muted border border-cluster-border',
     }
     return (
       <span className={`px-1.5 py-0.5 text-xs rounded ${styles[severity] || styles.low}`}>
@@ -58,9 +58,9 @@ export default function AnomaliesPage() {
   }
 
   const severityIcon = (severity: string) => {
-    if (severity === 'critical') return <AlertCircle className="w-4 h-4 text-red-500" />
-    if (severity === 'high') return <AlertTriangle className="w-4 h-4 text-orange-400" />
-    return <AlertTriangle className="w-4 h-4 text-yellow-400" />
+    if (severity === 'critical') return <AlertCircle className="w-4 h-4 text-sev-crit" />
+    if (severity === 'high') return <AlertTriangle className="w-4 h-4 text-sev-high" />
+    return <AlertTriangle className="w-4 h-4 text-sev-warn" />
   }
 
   const timeSince = (iso: string) => {
@@ -72,34 +72,34 @@ export default function AnomaliesPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <Activity className="w-6 h-6 text-teal-400" />
-          <h1 className="text-2xl font-bold text-white">Anomaly Detection</h1>
+          <Activity className="w-6 h-6 text-accent" />
+          <h1 className="text-2xl font-semibold text-cluster-text">Anomaly Detection</h1>
         </div>
         <button
           onClick={fetchData}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm bg-cluster-border/40 hover:bg-cluster-border/60 rounded-md text-cluster-text"
+          className="flex items-center gap-2 px-3 py-1.5 text-sm glass-panel border border-cluster-border hover:bg-cluster-border/40 rounded-lg text-cluster-text transition-colors"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded text-sm text-red-300">
+        <div className="mb-4 p-3 bg-sev-crit/10 border border-sev-crit/30 rounded-lg text-sm text-sev-crit">
           {error}
         </div>
       )}
 
       {loading && (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-teal-400" />
+          <Loader2 className="w-6 h-6 animate-spin text-accent" />
         </div>
       )}
 
       {!loading && anomalies.length === 0 && !error && (
-        <div className="text-center py-12 text-gray-500">
+        <div className="glass-panel border border-cluster-border rounded-xl text-center py-12 text-cluster-muted">
           No anomalies detected
         </div>
       )}
@@ -109,40 +109,40 @@ export default function AnomaliesPage() {
           {anomalies.map(a => (
             <div
               key={a.id}
-              className="p-4 bg-gray-800/50 border border-gray-700/50 rounded-lg"
+              className="p-4 glass-panel border border-cluster-border rounded-xl card-hover"
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">{severityIcon(a.severity)}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium text-white">{a.metric}</span>
+                    <span className="text-sm font-medium text-cluster-text">{a.metric}</span>
                     {severityBadge(a.severity)}
                     <span className={`px-1.5 py-0.5 text-xs rounded font-mono ${
-                      Math.abs(a.score) >= 3 ? 'bg-red-900/20 text-red-300' :
-                      Math.abs(a.score) >= 2 ? 'bg-orange-900/20 text-orange-300' :
-                      'bg-gray-700 text-gray-400'
+                      Math.abs(a.score) >= 3 ? 'bg-sev-crit/15 text-sev-crit' :
+                      Math.abs(a.score) >= 2 ? 'bg-sev-high/15 text-sev-high' :
+                      'bg-cluster-border/60 text-cluster-muted'
                     }`}>
                       z={a.score.toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-gray-400">
-                    <span className="px-1.5 py-0.5 bg-gray-700 rounded">{a.service}</span>
+                  <div className="flex items-center gap-3 text-xs text-cluster-muted">
+                    <span className="px-1.5 py-0.5 bg-cluster-border/60 rounded">{a.service}</span>
                     <span>{a.namespace}</span>
                   </div>
                   <div className="flex items-center gap-4 mt-2 text-xs">
-                    <span className="text-gray-500">
-                      Expected: <span className="text-gray-300 font-mono">{a.expected.toFixed(2)}</span>
+                    <span className="text-cluster-muted">
+                      Expected: <span className="text-cluster-text font-mono">{a.expected.toFixed(2)}</span>
                     </span>
-                    <span className="text-gray-500">
+                    <span className="text-cluster-muted">
                       Observed: <span className={`font-mono ${
-                        a.observed > a.expected ? 'text-red-300' : 'text-green-300'
+                        a.observed > a.expected ? 'text-sev-crit' : 'text-sev-ok'
                       }`}>{a.observed.toFixed(2)}</span>
                     </span>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-xs text-gray-500">{timeSince(a.detectedAt)}</div>
-                  <div className="text-xs text-gray-600 mt-1">
+                  <div className="text-xs text-cluster-muted">{timeSince(a.detectedAt)}</div>
+                  <div className="text-xs text-cluster-muted mt-1">
                     {new Date(a.detectedAt).toLocaleString()}
                   </div>
                 </div>

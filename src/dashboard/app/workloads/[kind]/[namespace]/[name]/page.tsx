@@ -243,56 +243,56 @@ function mapLevelString(s: string): LogLevel {
 function getLogLevelColor(level: LogLevel): string {
   switch (level) {
     case 'fatal': return 'text-red-500 font-bold'
-    case 'error': return 'text-red-400'
-    case 'warn': return 'text-yellow-400'
-    case 'notice': return 'text-blue-300'
-    case 'info': return 'text-gray-300'
-    case 'debug': return 'text-gray-500'
-    case 'trace': return 'text-gray-600 italic'
-    default: return 'text-gray-300'
+    case 'error': return 'text-sev-crit'
+    case 'warn': return 'text-sev-warn'
+    case 'notice': return 'text-sev-info'
+    case 'info': return 'text-cluster-text'
+    case 'debug': return 'text-cluster-muted'
+    case 'trace': return 'text-cluster-muted italic'
+    default: return 'text-cluster-text'
   }
 }
 
 function getLogLineBg(level: LogLevel): string {
   switch (level) {
-    case 'fatal': return 'bg-red-950/50 border-l-2 border-red-500'
-    case 'error': return 'bg-red-950/30'
-    case 'warn': return 'bg-yellow-950/20'
+    case 'fatal': return 'bg-sev-crit/10 border-l-2 border-red-500'
+    case 'error': return 'bg-sev-crit/10'
+    case 'warn': return 'bg-sev-warn/10'
     default: return ''
   }
 }
 
 function getContainerStateLabel(cs: ContainerStatus | undefined): { label: string; color: string } {
-  if (!cs?.state) return { label: 'Unknown', color: 'bg-gray-700 text-gray-300' }
-  if (cs.state.running) return { label: 'Running', color: 'bg-green-900/50 text-green-300' }
+  if (!cs?.state) return { label: 'Unknown', color: 'bg-cluster-border/60 text-cluster-text' }
+  if (cs.state.running) return { label: 'Running', color: 'bg-sev-ok/15 text-sev-ok' }
   if (cs.state.waiting) {
     const reason = cs.state.waiting.reason || 'Waiting'
-    if (reason === 'CrashLoopBackOff') return { label: reason, color: 'bg-red-900/50 text-red-300' }
-    return { label: reason, color: 'bg-yellow-900/50 text-yellow-300' }
+    if (reason === 'CrashLoopBackOff') return { label: reason, color: 'bg-sev-crit/15 text-sev-crit' }
+    return { label: reason, color: 'bg-sev-warn/15 text-sev-warn' }
   }
   if (cs.state.terminated) {
     const reason = cs.state.terminated.reason || 'Terminated'
     const code = cs.state.terminated.exitCode
-    if (code === 0) return { label: `${reason} (0)`, color: 'bg-gray-700 text-gray-300' }
-    return { label: `${reason} (${code})`, color: 'bg-red-900/50 text-red-300' }
+    if (code === 0) return { label: `${reason} (0)`, color: 'bg-cluster-border/60 text-cluster-text' }
+    return { label: `${reason} (${code})`, color: 'bg-sev-crit/15 text-sev-crit' }
   }
-  return { label: 'Unknown', color: 'bg-gray-700 text-gray-300' }
+  return { label: 'Unknown', color: 'bg-cluster-border/60 text-cluster-text' }
 }
 
 function getPodPhaseColor(phase: string | undefined): string {
   switch (phase?.toLowerCase()) {
-    case 'running': return 'bg-green-900/50 text-green-300 border-green-700/50'
-    case 'succeeded': return 'bg-blue-900/50 text-blue-300 border-blue-700/50'
-    case 'pending': return 'bg-yellow-900/50 text-yellow-300 border-yellow-700/50'
-    case 'failed': return 'bg-red-900/50 text-red-300 border-red-700/50'
-    default: return 'bg-gray-700 text-gray-300 border-gray-600'
+    case 'running': return 'bg-sev-ok/15 text-sev-ok border-sev-ok/30'
+    case 'succeeded': return 'bg-sev-info/15 text-sev-info border-sev-info/30'
+    case 'pending': return 'bg-sev-warn/15 text-sev-warn border-yellow-700/50'
+    case 'failed': return 'bg-sev-crit/15 text-sev-crit border-sev-crit/30'
+    default: return 'bg-cluster-border/60 text-cluster-text border-cluster-border'
   }
 }
 
 function getConditionIcon(status: string) {
-  if (status === 'True') return <CheckCircle className="w-4 h-4 text-green-400" />
-  if (status === 'False') return <XCircle className="w-4 h-4 text-red-400" />
-  return <Clock className="w-4 h-4 text-yellow-400" />
+  if (status === 'True') return <CheckCircle className="w-4 h-4 text-sev-ok" />
+  if (status === 'False') return <XCircle className="w-4 h-4 text-sev-crit" />
+  return <Clock className="w-4 h-4 text-sev-warn" />
 }
 
 /* ------------------------------------------------------------------ */
@@ -319,12 +319,12 @@ function ResourceBar({ label, request, limit }: { label: string; request?: strin
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
-        <span className="text-gray-400">{label}</span>
-        <span className="text-gray-300 font-mono">
+        <span className="text-cluster-muted">{label}</span>
+        <span className="text-cluster-text font-mono">
           {request || '-'} / {limit || 'no limit'}
         </span>
       </div>
-      <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
+      <div className="h-1.5 bg-cluster-border/60 rounded-full overflow-hidden">
         <div
           className={clsx('h-full rounded-full transition-all duration-500', barColor)}
           style={{ width: `${pct}%` }}
@@ -573,20 +573,20 @@ function EnhancedLogViewer({
   return (
     <div className="flex flex-col h-[calc(100vh-280px)] min-h-[400px]">
       {/* Log toolbar */}
-      <div className="flex flex-wrap items-center gap-2 mb-2 p-2 bg-gray-800/50 border border-gray-700/50 rounded-t-lg">
+      <div className="flex flex-wrap items-center gap-2 mb-2 p-2 glass-panel border border-cluster-border rounded-t-lg">
         {/* Container selector */}
         {containers.length > 1 && (
           <select
             value={container}
             onChange={e => { setContainer(e.target.value); setLines([]) }}
-            className="bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white"
+            className="bg-cluster-card border border-cluster-border rounded px-2 py-1.5 text-sm text-white"
             aria-label="Select container"
           >
             {containers.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         )}
         {containers.length === 1 && (
-          <span className="text-xs text-gray-400 font-mono px-2 py-1.5 bg-gray-800 border border-gray-700 rounded">
+          <span className="text-xs text-cluster-muted font-mono px-2 py-1.5 bg-cluster-card border border-cluster-border rounded">
             {containers[0]}
           </span>
         )}
@@ -594,7 +594,7 @@ function EnhancedLogViewer({
         {/* Connection status */}
         <div className="flex items-center gap-1.5">
           <span className={clsx('w-2 h-2 rounded-full', connected ? 'bg-green-400 animate-pulse' : 'bg-red-400')} />
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-cluster-muted">
             {connected
               ? (lastReceived && idleSeconds < 5 ? 'Receiving' : `Live${idleSeconds > 5 ? ` · idle ${idleSeconds}s` : ''}`)
               : 'Reconnecting...'}
@@ -605,7 +605,7 @@ function EnhancedLogViewer({
         <select
           value={tailLines}
           onChange={e => setTailLines(Number(e.target.value))}
-          className="bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-300"
+          className="bg-cluster-card border border-cluster-border rounded px-2 py-1.5 text-xs text-cluster-text"
           aria-label="Tail lines"
         >
           <option value={100}>100 lines</option>
@@ -621,19 +621,19 @@ function EnhancedLogViewer({
             onClick={() => setLevelFilter('all')}
             className={clsx(
               'px-2 py-1 text-xs rounded transition-colors',
-              levelFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'
+              levelFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-cluster-card text-cluster-muted hover:text-cluster-text'
             )}
           >
             All
           </button>
           {([
-            { level: 'fatal' as const,  label: 'FATAL',  on: 'bg-red-800 text-white',    off: 'bg-gray-800 text-red-500 hover:bg-red-950/50' },
-            { level: 'error' as const,  label: 'ERR',    on: 'bg-red-700 text-white',    off: 'bg-gray-800 text-red-400 hover:bg-red-900/50' },
-            { level: 'warn' as const,   label: 'WARN',   on: 'bg-yellow-700 text-white', off: 'bg-gray-800 text-yellow-400 hover:bg-yellow-900/50' },
-            { level: 'notice' as const, label: 'NOTICE', on: 'bg-blue-800 text-white',   off: 'bg-gray-800 text-blue-300 hover:bg-blue-900/50' },
-            { level: 'info' as const,   label: 'INFO',   on: 'bg-blue-700 text-white',   off: 'bg-gray-800 text-blue-400 hover:bg-blue-900/50' },
-            { level: 'debug' as const,  label: 'DEBUG',  on: 'bg-gray-600 text-white',   off: 'bg-gray-800 text-gray-400 hover:bg-gray-700/50' },
-            { level: 'trace' as const,  label: 'TRACE',  on: 'bg-gray-700 text-white',   off: 'bg-gray-800 text-gray-500 hover:bg-gray-700/50' },
+            { level: 'fatal' as const,  label: 'FATAL',  on: 'bg-red-800 text-white',    off: 'bg-cluster-card text-red-500 hover:bg-sev-crit/10' },
+            { level: 'error' as const,  label: 'ERR',    on: 'bg-red-700 text-white',    off: 'bg-cluster-card text-sev-crit hover:bg-sev-crit/15' },
+            { level: 'warn' as const,   label: 'WARN',   on: 'bg-yellow-700 text-white', off: 'bg-cluster-card text-sev-warn hover:bg-sev-warn/15' },
+            { level: 'notice' as const, label: 'NOTICE', on: 'bg-blue-800 text-white',   off: 'bg-cluster-card text-sev-info hover:bg-sev-info/15' },
+            { level: 'info' as const,   label: 'INFO',   on: 'bg-blue-700 text-white',   off: 'bg-cluster-card text-sev-info hover:bg-sev-info/15' },
+            { level: 'debug' as const,  label: 'DEBUG',  on: 'bg-gray-600 text-white',   off: 'bg-cluster-card text-cluster-muted hover:bg-cluster-border/50' },
+            { level: 'trace' as const,  label: 'TRACE',  on: 'bg-cluster-border/60 text-white',   off: 'bg-cluster-card text-cluster-muted hover:bg-cluster-border/50' },
           ]).map(({ level, label, on, off }) => (
             levelCounts[level] > 0 && (
               <button
@@ -650,7 +650,7 @@ function EnhancedLogViewer({
         <span className="flex-1" />
 
         {/* Line count */}
-        <span className="text-xs text-gray-500">{filteredLines.length} lines</span>
+        <span className="text-xs text-cluster-muted">{filteredLines.length} lines</span>
 
         {/* Search toggle */}
         <button
@@ -660,7 +660,7 @@ function EnhancedLogViewer({
           }}
           className={clsx(
             'p-1.5 rounded transition-colors',
-            showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-white/10'
+            showSearch ? 'bg-blue-600 text-white' : 'text-cluster-muted hover:text-cluster-text hover:bg-white/10'
           )}
           title="Search (Ctrl+F)"
         >
@@ -672,7 +672,7 @@ function EnhancedLogViewer({
           onClick={() => setWrapLines(!wrapLines)}
           className={clsx(
             'p-1.5 text-xs rounded transition-colors',
-            wrapLines ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-white/10'
+            wrapLines ? 'bg-cluster-border/60 text-white' : 'text-cluster-muted hover:text-cluster-text hover:bg-white/10'
           )}
           title="Toggle word wrap"
         >
@@ -682,7 +682,7 @@ function EnhancedLogViewer({
         {/* Clear */}
         <button
           onClick={() => { setLines([]); lineIdRef.current = 0 }}
-          className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded"
+          className="p-1.5 text-cluster-muted hover:text-cluster-text hover:bg-white/10 rounded"
           title="Clear logs"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -691,7 +691,7 @@ function EnhancedLogViewer({
         {/* Download */}
         <button
           onClick={downloadLogs}
-          className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded"
+          className="p-1.5 text-cluster-muted hover:text-cluster-text hover:bg-white/10 rounded"
           title="Download logs"
         >
           <Download className="w-3.5 h-3.5" />
@@ -728,22 +728,22 @@ function EnhancedLogViewer({
 
       {/* Search bar */}
       {showSearch && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-gray-800 border-x border-gray-700/50">
-          <Search className="w-4 h-4 text-gray-500 shrink-0" />
+        <div className="flex items-center gap-2 px-3 py-2 bg-cluster-card border-x border-cluster-border">
+          <Search className="w-4 h-4 text-cluster-muted shrink-0" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Filter logs..."
-            className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 outline-none"
+            className="flex-1 bg-transparent text-sm text-white placeholder:text-cluster-muted outline-none"
           />
           {searchTerm && (
-            <span className="text-xs text-gray-400">{searchMatchCount} matches</span>
+            <span className="text-xs text-cluster-muted">{searchMatchCount} matches</span>
           )}
           <button
             onClick={() => { setShowSearch(false); setSearchTerm('') }}
-            className="p-1 text-gray-400 hover:text-white"
+            className="p-1 text-cluster-muted hover:text-cluster-text"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -755,12 +755,12 @@ function EnhancedLogViewer({
         ref={containerRef}
         onScroll={handleScroll}
         className={clsx(
-          'flex-1 bg-gray-950 border border-gray-700 rounded-b-lg font-mono text-xs leading-relaxed overflow-auto',
+          'flex-1 bg-gray-950 border border-cluster-border rounded-b-lg font-mono text-xs leading-relaxed overflow-auto',
           showSearch ? 'border-t-0' : ''
         )}
       >
         {filteredLines.length === 0 && (
-          <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+          <div className="flex items-center justify-center h-full text-cluster-muted text-sm">
             {lines.length === 0
               ? (connected
                 ? `Stream connected — waiting for log output${idleSeconds > 5 ? ` (${idleSeconds}s)` : '...'}`
@@ -778,7 +778,7 @@ function EnhancedLogViewer({
             )}
           >
             {line.timestamp && (
-              <span className="text-gray-600 mr-2 select-none">{line.timestamp}</span>
+              <span className="text-cluster-muted mr-2 select-none">{line.timestamp}</span>
             )}
             <span className={getLogLevelColor(line.level)}>
               {highlightSearch(line.timestamp ? line.text.replace(line.timestamp, '').trimStart() : line.text)}
@@ -947,7 +947,7 @@ export default function ResourceDetailPage() {
           <div className="skeleton h-6 w-20 rounded" />
           <div className="skeleton h-6 w-24 rounded" />
         </div>
-        <div className="flex gap-2 border-b border-gray-700 pb-2">
+        <div className="flex gap-2 border-b border-cluster-border pb-2">
           {[1, 2, 3, 4].map(i => <div key={i} className="skeleton h-8 w-20 rounded" />)}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -963,10 +963,10 @@ export default function ResourceDetailPage() {
   if (error) {
     return (
       <div className="p-6">
-        <Link href={backHref} className="flex items-center gap-1 text-sm text-gray-400 hover:text-white mb-4">
+        <Link href={backHref} className="flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4">
           <ArrowLeft className="w-4 h-4" /> Back to {displayKind}
         </Link>
-        <div className="p-4 bg-red-900/30 border border-red-700 rounded-md text-red-300 flex items-start gap-3">
+        <div className="p-4 bg-sev-crit/15 border border-sev-crit/30 rounded-md text-sev-crit flex items-start gap-3">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div>
             <p className="font-medium">Failed to load resource</p>
@@ -987,19 +987,19 @@ export default function ResourceDetailPage() {
   return (
     <div className="p-4 sm:p-6">
       {/* Breadcrumb / back link */}
-      <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white mb-4 transition-colors">
+      <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-cluster-muted hover:text-cluster-text mb-4 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to {displayKind}
       </Link>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-white truncate">{name}</h1>
-          <span className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded shrink-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-cluster-text truncate">{name}</h1>
+          <span className="px-2 py-0.5 text-xs bg-cluster-border/60 text-cluster-text rounded shrink-0">
             {resource?.kind || kind}
           </span>
           {!isCluster && (
-            <span className="px-2 py-0.5 text-xs bg-blue-900/40 text-blue-300 rounded shrink-0">
+            <span className="px-2 py-0.5 text-xs bg-sev-info/15 text-sev-info rounded shrink-0">
               {namespace}
             </span>
           )}
@@ -1020,7 +1020,7 @@ export default function ResourceDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-700 mb-6 overflow-x-auto" role="tablist">
+      <div className="flex gap-1 border-b border-cluster-border mb-6 overflow-x-auto" role="tablist">
         {tabs.map(t => (
           <button
             key={t.id}
@@ -1030,14 +1030,14 @@ export default function ResourceDetailPage() {
             className={clsx(
               'flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
               tab === t.id
-                ? 'border-blue-500 text-blue-400'
+                ? 'border-blue-500 text-sev-info'
                 : 'border-transparent text-cluster-muted hover:text-cluster-text hover:border-cluster-border'
             )}
           >
             {t.icon}
             {t.label}
             {t.id === 'events' && events.length > 0 && tab !== 'events' && (
-              <span className="ml-1 px-1.5 py-0.5 text-[10px] bg-gray-700 text-gray-400 rounded-full">
+              <span className="ml-1 px-1.5 py-0.5 text-[10px] bg-cluster-border/60 text-cluster-muted rounded-full">
                 {events.length}
               </span>
             )}
@@ -1054,14 +1054,14 @@ export default function ResourceDetailPage() {
           {isPod && (
             <Section title="Pod Info" icon={<Info className="w-4 h-4" />}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2">
-                <KVRow icon={<Activity className="w-3.5 h-3.5 text-gray-500" />} label="Phase" value={podPhase} badge badgeColor={getPodPhaseColor(podPhase)} />
-                <KVRow icon={<Network className="w-3.5 h-3.5 text-gray-500" />} label="Pod IP" value={podIP} mono />
-                <KVRow icon={<Server className="w-3.5 h-3.5 text-gray-500" />} label="Host IP" value={hostIP} mono />
-                <KVRow icon={<Globe className="w-3.5 h-3.5 text-gray-500" />} label="Node" value={nodeName} />
-                <KVRow icon={<Shield className="w-3.5 h-3.5 text-gray-500" />} label="Service Account" value={serviceAccount} />
-                <KVRow icon={<Tag className="w-3.5 h-3.5 text-gray-500" />} label="QoS Class" value={qosClass} />
-                <KVRow icon={<Hash className="w-3.5 h-3.5 text-gray-500" />} label="UID" value={meta.uid} mono />
-                <KVRow icon={<Clock className="w-3.5 h-3.5 text-gray-500" />} label="Created" value={meta.creationTimestamp ? `${new Date(meta.creationTimestamp).toLocaleString()} (${formatAge(meta.creationTimestamp)} ago)` : undefined} />
+                <KVRow icon={<Activity className="w-3.5 h-3.5 text-cluster-muted" />} label="Phase" value={podPhase} badge badgeColor={getPodPhaseColor(podPhase)} />
+                <KVRow icon={<Network className="w-3.5 h-3.5 text-cluster-muted" />} label="Pod IP" value={podIP} mono />
+                <KVRow icon={<Server className="w-3.5 h-3.5 text-cluster-muted" />} label="Host IP" value={hostIP} mono />
+                <KVRow icon={<Globe className="w-3.5 h-3.5 text-cluster-muted" />} label="Node" value={nodeName} />
+                <KVRow icon={<Shield className="w-3.5 h-3.5 text-cluster-muted" />} label="Service Account" value={serviceAccount} />
+                <KVRow icon={<Tag className="w-3.5 h-3.5 text-cluster-muted" />} label="QoS Class" value={qosClass} />
+                <KVRow icon={<Hash className="w-3.5 h-3.5 text-cluster-muted" />} label="UID" value={meta.uid} mono />
+                <KVRow icon={<Clock className="w-3.5 h-3.5 text-cluster-muted" />} label="Created" value={meta.creationTimestamp ? `${new Date(meta.creationTimestamp).toLocaleString()} (${formatAge(meta.creationTimestamp)} ago)` : undefined} />
                 {meta.deletionTimestamp && (
                   <KVRow icon={<XCircle className="w-3.5 h-3.5 text-red-500" />} label="Deleting" value={meta.deletionTimestamp} />
                 )}
@@ -1087,7 +1087,7 @@ export default function ResourceDetailPage() {
           {/* Containers section (for pods) */}
           {isPod && containerSpecs.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Container className="w-4 h-4" />
                 Containers ({containerSpecs.length})
               </h3>
@@ -1100,7 +1100,7 @@ export default function ResourceDetailPage() {
                   return (
                     <div
                       key={cs.name}
-                      className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden"
+                      className="glass-panel border border-cluster-border rounded-lg overflow-hidden"
                     >
                       {/* Container header — always visible */}
                       <button
@@ -1108,40 +1108,40 @@ export default function ResourceDetailPage() {
                         className="w-full flex items-center gap-3 p-4 hover:bg-white/5 transition-colors text-left"
                       >
                         {isExpanded
-                          ? <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-                          : <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+                          ? <ChevronDown className="w-4 h-4 text-cluster-muted shrink-0" />
+                          : <ChevronRight className="w-4 h-4 text-cluster-muted shrink-0" />
                         }
-                        <span className="font-medium text-white text-sm">{cs.name}</span>
+                        <span className="font-medium text-cluster-text text-sm">{cs.name}</span>
                         <span className={clsx('px-2 py-0.5 text-xs font-medium rounded', stateInfo.color)}>
                           {stateInfo.label}
                         </span>
                         {cStatus && cStatus.restartCount > 0 && (
-                          <span className="px-2 py-0.5 text-xs bg-orange-900/40 text-orange-300 rounded">
+                          <span className="px-2 py-0.5 text-xs bg-sev-high/15 text-sev-high rounded">
                             {cStatus.restartCount} restart{cStatus.restartCount !== 1 ? 's' : ''}
                           </span>
                         )}
                         <span className="flex-1" />
-                        <span className="text-xs text-gray-500 font-mono truncate max-w-xs hidden sm:block">
+                        <span className="text-xs text-cluster-muted font-mono truncate max-w-xs hidden sm:block">
                           {cs.image}
                         </span>
                       </button>
 
                       {/* Container details — expanded */}
                       {isExpanded && (
-                        <div className="border-t border-gray-700/50 p-4 space-y-4">
+                        <div className="border-t border-cluster-border p-4 space-y-4">
                           {/* Image */}
                           <div className="text-xs">
-                            <span className="text-gray-400">Image: </span>
-                            <span className="text-gray-200 font-mono break-all">{cs.image}</span>
+                            <span className="text-cluster-muted">Image: </span>
+                            <span className="text-cluster-text font-mono break-all">{cs.image}</span>
                           </div>
 
                           {/* Ports */}
                           {cs.ports && cs.ports.length > 0 && (
                             <div>
-                              <span className="text-xs text-gray-400 block mb-1">Ports</span>
+                              <span className="text-xs text-cluster-muted block mb-1">Ports</span>
                               <div className="flex flex-wrap gap-2">
                                 {cs.ports.map((p, i) => (
-                                  <span key={i} className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded font-mono">
+                                  <span key={i} className="px-2 py-0.5 text-xs bg-cluster-border/60 text-cluster-text rounded font-mono">
                                     {p.name ? `${p.name}: ` : ''}{p.containerPort}/{p.protocol || 'TCP'}
                                   </span>
                                 ))}
@@ -1152,8 +1152,8 @@ export default function ResourceDetailPage() {
                           {/* Command / Args */}
                           {(cs.command || cs.args) && (
                             <div>
-                              <span className="text-xs text-gray-400 block mb-1">Command</span>
-                              <code className="text-xs text-gray-300 font-mono bg-gray-800/50 px-2 py-1 rounded block break-all">
+                              <span className="text-xs text-cluster-muted block mb-1">Command</span>
+                              <code className="text-xs text-cluster-text font-mono glass-panel px-2 py-1 rounded block break-all">
                                 {cs.command?.join(' ')}{cs.args ? ' ' + cs.args.join(' ') : ''}
                               </code>
                             </div>
@@ -1162,7 +1162,7 @@ export default function ResourceDetailPage() {
                           {/* Resources */}
                           {cs.resources && (cs.resources.requests || cs.resources.limits) && (
                             <div className="space-y-2">
-                              <span className="text-xs text-gray-400 block">Resources</span>
+                              <span className="text-xs text-cluster-muted block">Resources</span>
                               <ResourceBar
                                 label="CPU"
                                 request={cs.resources.requests?.cpu}
@@ -1179,20 +1179,20 @@ export default function ResourceDetailPage() {
                           {/* Probes */}
                           {(cs.livenessProbe || cs.readinessProbe || cs.startupProbe) && (
                             <div>
-                              <span className="text-xs text-gray-400 block mb-1">Probes</span>
+                              <span className="text-xs text-cluster-muted block mb-1">Probes</span>
                               <div className="flex flex-wrap gap-2">
                                 {cs.livenessProbe && (
-                                  <span className="px-2 py-0.5 text-xs bg-green-900/30 text-green-300 rounded border border-green-700/30">
+                                  <span className="px-2 py-0.5 text-xs bg-sev-ok/15 text-sev-ok rounded border border-sev-ok/30">
                                     Liveness
                                   </span>
                                 )}
                                 {cs.readinessProbe && (
-                                  <span className="px-2 py-0.5 text-xs bg-blue-900/30 text-blue-300 rounded border border-blue-700/30">
+                                  <span className="px-2 py-0.5 text-xs bg-sev-info/15 text-sev-info rounded border border-sev-info/30">
                                     Readiness
                                   </span>
                                 )}
                                 {cs.startupProbe && (
-                                  <span className="px-2 py-0.5 text-xs bg-purple-900/30 text-purple-300 rounded border border-purple-700/30">
+                                  <span className="px-2 py-0.5 text-xs bg-accent/10 text-accent rounded border border-accent/25">
                                     Startup
                                   </span>
                                 )}
@@ -1203,17 +1203,17 @@ export default function ResourceDetailPage() {
                           {/* Volume mounts */}
                           {cs.volumeMounts && cs.volumeMounts.length > 0 && (
                             <div>
-                              <span className="text-xs text-gray-400 block mb-1">
+                              <span className="text-xs text-cluster-muted block mb-1">
                                 Volume Mounts ({cs.volumeMounts.length})
                               </span>
                               <div className="space-y-1">
                                 {cs.volumeMounts.map((vm, i) => (
                                   <div key={i} className="flex items-center gap-2 text-xs">
-                                    <span className="text-gray-300 font-mono">{vm.mountPath}</span>
-                                    <span className="text-gray-500">from</span>
-                                    <span className="text-gray-400 font-mono">{vm.name}</span>
+                                    <span className="text-cluster-text font-mono">{vm.mountPath}</span>
+                                    <span className="text-cluster-muted">from</span>
+                                    <span className="text-cluster-muted font-mono">{vm.name}</span>
                                     {vm.readOnly && (
-                                      <span className="px-1 py-0.5 text-[10px] bg-gray-700 text-gray-400 rounded">RO</span>
+                                      <span className="px-1 py-0.5 text-[10px] bg-cluster-border/60 text-cluster-muted rounded">RO</span>
                                     )}
                                   </div>
                                 ))}
@@ -1223,9 +1223,9 @@ export default function ResourceDetailPage() {
 
                           {/* Last terminated state */}
                           {cStatus?.lastState?.terminated && (
-                            <div className="p-3 bg-red-950/20 border border-red-700/30 rounded-lg">
-                              <span className="text-xs text-red-400 block mb-1">Last Termination</span>
-                              <div className="text-xs text-gray-300 space-y-0.5">
+                            <div className="p-3 bg-sev-crit/10 border border-sev-crit/30 rounded-lg">
+                              <span className="text-xs text-sev-crit block mb-1">Last Termination</span>
+                              <div className="text-xs text-cluster-text space-y-0.5">
                                 <div>Reason: {cStatus.lastState.terminated.reason || 'Unknown'}</div>
                                 <div>Exit Code: {cStatus.lastState.terminated.exitCode}</div>
                                 {cStatus.lastState.terminated.finishedAt && (
@@ -1246,7 +1246,7 @@ export default function ResourceDetailPage() {
           {/* Init Containers */}
           {isPod && initContainerSpecs.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Container className="w-4 h-4" />
                 Init Containers ({initContainerSpecs.length})
               </h3>
@@ -1257,31 +1257,31 @@ export default function ResourceDetailPage() {
                   const isExpanded = expandedContainers.has(`init-${cs.name}`)
 
                   return (
-                    <div key={cs.name} className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden">
+                    <div key={cs.name} className="glass-panel border border-cluster-border rounded-lg overflow-hidden">
                       <button
                         onClick={() => toggleContainer(`init-${cs.name}`)}
                         className="w-full flex items-center gap-3 p-3 hover:bg-white/5 transition-colors text-left"
                       >
                         {isExpanded
-                          ? <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-                          : <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+                          ? <ChevronDown className="w-4 h-4 text-cluster-muted shrink-0" />
+                          : <ChevronRight className="w-4 h-4 text-cluster-muted shrink-0" />
                         }
-                        <span className="text-xs text-gray-500 uppercase">init</span>
-                        <span className="font-medium text-white text-sm">{cs.name}</span>
+                        <span className="text-xs text-cluster-muted uppercase">init</span>
+                        <span className="font-medium text-cluster-text text-sm">{cs.name}</span>
                         <span className={clsx('px-2 py-0.5 text-xs font-medium rounded', stateInfo.color)}>
                           {stateInfo.label}
                         </span>
                       </button>
                       {isExpanded && (
-                        <div className="border-t border-gray-700/50 p-4 space-y-3">
+                        <div className="border-t border-cluster-border p-4 space-y-3">
                           <div className="text-xs">
-                            <span className="text-gray-400">Image: </span>
-                            <span className="text-gray-200 font-mono break-all">{cs.image}</span>
+                            <span className="text-cluster-muted">Image: </span>
+                            <span className="text-cluster-text font-mono break-all">{cs.image}</span>
                           </div>
                           {(cs.command || cs.args) && (
                             <div>
-                              <span className="text-xs text-gray-400 block mb-1">Command</span>
-                              <code className="text-xs text-gray-300 font-mono bg-gray-800/50 px-2 py-1 rounded block break-all">
+                              <span className="text-xs text-cluster-muted block mb-1">Command</span>
+                              <code className="text-xs text-cluster-text font-mono glass-panel px-2 py-1 rounded block break-all">
                                 {cs.command?.join(' ')}{cs.args ? ' ' + cs.args.join(' ') : ''}
                               </code>
                             </div>
@@ -1306,17 +1306,17 @@ export default function ResourceDetailPage() {
                 {containerSpecs.filter(cs => cs.env && cs.env.length > 0).map(cs => (
                   <div key={cs.name}>
                     {containerSpecs.length > 1 && (
-                      <p className="text-xs text-gray-400 mb-2 font-medium">{cs.name}</p>
+                      <p className="text-xs text-cluster-muted mb-2 font-medium">{cs.name}</p>
                     )}
                     <div className="space-y-1">
                       {cs.env!.map((envVar, i) => (
                         <div key={i} className="flex gap-2 text-xs font-mono">
-                          <span className="text-blue-400 shrink-0">{envVar.name}</span>
-                          <span className="text-gray-600">=</span>
+                          <span className="text-sev-info shrink-0">{envVar.name}</span>
+                          <span className="text-cluster-muted">=</span>
                           {envVar.value ? (
-                            <span className="text-gray-300 break-all">{envVar.value}</span>
+                            <span className="text-cluster-text break-all">{envVar.value}</span>
                           ) : envVar.valueFrom ? (
-                            <span className="text-yellow-400 italic">
+                            <span className="text-sev-warn italic">
                               {envVar.valueFrom.secretKeyRef
                                 ? `secret:${envVar.valueFrom.secretKeyRef.name}/${envVar.valueFrom.secretKeyRef.key}`
                                 : envVar.valueFrom.configMapKeyRef
@@ -1327,7 +1327,7 @@ export default function ResourceDetailPage() {
                               }
                             </span>
                           ) : (
-                            <span className="text-gray-500">-</span>
+                            <span className="text-cluster-muted">-</span>
                           )}
                         </div>
                       ))}
@@ -1348,29 +1348,29 @@ export default function ResourceDetailPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-700/50">
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium">Type</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium">Status</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium hidden sm:table-cell">Reason</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium hidden md:table-cell">Last Transition</th>
-                      <th className="text-left py-2 text-xs text-gray-400 font-medium hidden lg:table-cell">Message</th>
+                    <tr className="border-b border-cluster-border">
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium">Type</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium">Status</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium hidden sm:table-cell">Reason</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium hidden md:table-cell">Last Transition</th>
+                      <th className="text-left py-2 text-xs text-cluster-muted font-medium hidden lg:table-cell">Message</th>
                     </tr>
                   </thead>
                   <tbody>
                     {conditions.map((c, i) => (
-                      <tr key={i} className="border-b border-gray-700/30 last:border-0">
-                        <td className="py-2 pr-4 text-gray-200 text-xs font-medium">{c.type}</td>
+                      <tr key={i} className="border-b border-cluster-border last:border-0">
+                        <td className="py-2 pr-4 text-cluster-text text-xs font-medium">{c.type}</td>
                         <td className="py-2 pr-4">
                           <span className="flex items-center gap-1.5">
                             {getConditionIcon(c.status)}
-                            <span className="text-xs text-gray-300">{c.status}</span>
+                            <span className="text-xs text-cluster-text">{c.status}</span>
                           </span>
                         </td>
-                        <td className="py-2 pr-4 text-xs text-gray-400 hidden sm:table-cell">{c.reason || '-'}</td>
-                        <td className="py-2 pr-4 text-xs text-gray-500 hidden md:table-cell">
+                        <td className="py-2 pr-4 text-xs text-cluster-muted hidden sm:table-cell">{c.reason || '-'}</td>
+                        <td className="py-2 pr-4 text-xs text-cluster-muted hidden md:table-cell">
                           {c.lastTransitionTime ? formatAge(c.lastTransitionTime) + ' ago' : '-'}
                         </td>
-                        <td className="py-2 text-xs text-gray-500 hidden lg:table-cell max-w-xs truncate">
+                        <td className="py-2 text-xs text-cluster-muted hidden lg:table-cell max-w-xs truncate">
                           {c.message || '-'}
                         </td>
                       </tr>
@@ -1386,8 +1386,8 @@ export default function ResourceDetailPage() {
             <Section title="Labels" icon={<Tag className="w-4 h-4" />}>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(labels).map(([k, v]) => (
-                  <span key={k} className="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded font-mono">
-                    {k}=<span className="text-blue-300">{v}</span>
+                  <span key={k} className="px-2 py-0.5 text-xs bg-cluster-border/60 text-cluster-text rounded font-mono">
+                    {k}=<span className="text-sev-info">{v}</span>
                   </span>
                 ))}
               </div>
@@ -1405,8 +1405,8 @@ export default function ResourceDetailPage() {
               <div className="space-y-1 max-h-48 overflow-y-auto">
                 {Object.entries(annotations).map(([k, v]) => (
                   <div key={k} className="text-xs font-mono">
-                    <span className="text-gray-400">{k}: </span>
-                    <span className="text-gray-300 break-all">{v}</span>
+                    <span className="text-cluster-muted">{k}: </span>
+                    <span className="text-cluster-text break-all">{v}</span>
                   </div>
                 ))}
               </div>
@@ -1425,9 +1425,9 @@ export default function ResourceDetailPage() {
                   const type = Object.keys(vol).filter(k => k !== 'name')[0] || 'unknown'
                   return (
                     <div key={i} className="flex items-start gap-3 text-xs">
-                      <span className="text-gray-200 font-mono shrink-0 w-40 truncate" title={vol.name}>{vol.name}</span>
-                      <span className="px-1.5 py-0.5 bg-gray-700 text-gray-400 rounded text-[10px] uppercase shrink-0">{type}</span>
-                      <span className="text-gray-500 font-mono break-all">
+                      <span className="text-cluster-text font-mono shrink-0 w-40 truncate" title={vol.name}>{vol.name}</span>
+                      <span className="px-1.5 py-0.5 bg-cluster-border/60 text-cluster-muted rounded text-[10px] uppercase shrink-0">{type}</span>
+                      <span className="text-cluster-muted font-mono break-all">
                         {typeof vol[type] === 'object' ? JSON.stringify(vol[type]) : vol[type]}
                       </span>
                     </div>
@@ -1443,12 +1443,12 @@ export default function ResourceDetailPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-700/50">
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium">Name</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium">Status</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium hidden sm:table-cell">Ready</th>
-                      <th className="text-left py-2 pr-4 text-xs text-gray-400 font-medium hidden md:table-cell">Restarts</th>
-                      <th className="text-left py-2 text-xs text-gray-400 font-medium hidden md:table-cell">Age</th>
+                    <tr className="border-b border-cluster-border">
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium">Name</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium">Status</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium hidden sm:table-cell">Ready</th>
+                      <th className="text-left py-2 pr-4 text-xs text-cluster-muted font-medium hidden md:table-cell">Restarts</th>
+                      <th className="text-left py-2 text-xs text-cluster-muted font-medium hidden md:table-cell">Age</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1460,11 +1460,11 @@ export default function ResourceDetailPage() {
                       const total = (podStatus.containerStatuses || []).length
                       const restarts = (podStatus.containerStatuses || []).reduce((sum: number, cs: any) => sum + (cs.restartCount || 0), 0)
                       return (
-                        <tr key={i} className="border-b border-gray-700/30 last:border-0 hover:bg-white/5">
+                        <tr key={i} className="border-b border-cluster-border last:border-0 hover:bg-white/5">
                           <td className="py-2 pr-4">
                             <Link
                               href={`/workloads/pods/${podMeta.namespace}/${podMeta.name}?group=core&version=v1`}
-                              className="text-blue-400 hover:text-blue-300 hover:underline text-xs font-mono"
+                              className="text-sev-info hover:text-sev-info hover:underline text-xs font-mono"
                             >
                               {podMeta.name}
                             </Link>
@@ -1474,9 +1474,9 @@ export default function ResourceDetailPage() {
                               {phase}
                             </span>
                           </td>
-                          <td className="py-2 pr-4 text-xs text-gray-300 hidden sm:table-cell">{ready}/{total}</td>
-                          <td className="py-2 pr-4 text-xs text-gray-400 hidden md:table-cell">{restarts}</td>
-                          <td className="py-2 text-xs text-gray-500 hidden md:table-cell">{formatAge(podMeta.creationTimestamp)}</td>
+                          <td className="py-2 pr-4 text-xs text-cluster-text hidden sm:table-cell">{ready}/{total}</td>
+                          <td className="py-2 pr-4 text-xs text-cluster-muted hidden md:table-cell">{restarts}</td>
+                          <td className="py-2 text-xs text-cluster-muted hidden md:table-cell">{formatAge(podMeta.creationTimestamp)}</td>
                         </tr>
                       )
                     })}
@@ -1493,7 +1493,7 @@ export default function ResourceDetailPage() {
               expanded={expandedRawStatus}
               onToggle={() => setExpandedRawStatus(!expandedRawStatus)}
             >
-              <pre className="text-xs font-mono text-gray-300 bg-gray-800/50 rounded p-3 overflow-x-auto max-h-96">
+              <pre className="text-xs font-mono text-cluster-text glass-panel rounded p-3 overflow-x-auto max-h-96">
                 {JSON.stringify(status, null, 2)}
               </pre>
             </CollapsibleSection>
@@ -1508,14 +1508,14 @@ export default function ResourceDetailPage() {
         <div className="relative">
           <button
             onClick={copyYaml}
-            className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 rounded text-gray-300 transition-colors z-10"
+            className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs bg-cluster-border/60 hover:bg-cluster-border/60 rounded text-cluster-text transition-colors z-10"
           >
-            {copied ? <Check className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-sev-ok" /> : <Copy className="w-3 h-3" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
-          <pre className="text-xs font-mono text-gray-300 bg-gray-800/50 border border-gray-700 rounded-lg p-4 overflow-auto max-h-[calc(100vh-260px)] whitespace-pre leading-relaxed">
+          <pre className="text-xs font-mono text-cluster-text glass-panel border border-cluster-border rounded-lg p-4 overflow-auto max-h-[calc(100vh-260px)] whitespace-pre leading-relaxed">
             {yamlContent || (
-              <div className="flex items-center gap-2 text-gray-500">
+              <div className="flex items-center gap-2 text-cluster-muted">
                 <Loader2 className="w-4 h-4 animate-spin" /> Loading YAML...
               </div>
             )}
@@ -1529,10 +1529,10 @@ export default function ResourceDetailPage() {
       {tab === 'events' && (
         <div>
           {events.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">
+            <div className="text-center py-12 text-cluster-muted">
               <Calendar className="w-8 h-8 mx-auto mb-3 opacity-50" />
               <p>No events found</p>
-              <p className="text-xs mt-1 text-gray-600">Events are typically retained for 1 hour</p>
+              <p className="text-xs mt-1 text-cluster-muted">Events are typically retained for 1 hour</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -1542,30 +1542,30 @@ export default function ResourceDetailPage() {
                   className={clsx(
                     'p-3 rounded-lg border transition-colors',
                     ev.type === 'Warning'
-                      ? 'border-yellow-700/50 bg-yellow-900/10'
-                      : 'border-gray-700/50 bg-gray-800/30'
+                      ? 'border-yellow-700/50 bg-sev-warn/15'
+                      : 'border-cluster-border glass-panel'
                   )}
                 >
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className={clsx(
                       'text-xs font-medium px-1.5 py-0.5 rounded',
-                      ev.type === 'Warning' ? 'bg-yellow-800 text-yellow-300' : 'bg-gray-700 text-gray-300'
+                      ev.type === 'Warning' ? 'bg-yellow-800 text-sev-warn' : 'bg-cluster-border/60 text-cluster-text'
                     )}>
                       {ev.type}
                     </span>
-                    <span className="text-xs font-medium text-gray-300">{ev.reason}</span>
+                    <span className="text-xs font-medium text-cluster-text">{ev.reason}</span>
                     {ev.count > 1 && (
-                      <span className="text-xs text-gray-500">x{ev.count}</span>
+                      <span className="text-xs text-cluster-muted">x{ev.count}</span>
                     )}
                     {ev.source?.component && (
-                      <span className="text-xs text-gray-600 font-mono">{ev.source.component}</span>
+                      <span className="text-xs text-cluster-muted font-mono">{ev.source.component}</span>
                     )}
                     <span className="flex-1" />
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-cluster-muted">
                       {ev.lastTimestamp ? new Date(ev.lastTimestamp).toLocaleString() : '-'}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-400">{ev.message}</p>
+                  <p className="text-sm text-cluster-muted">{ev.message}</p>
                 </div>
               ))}
             </div>
@@ -1587,7 +1587,7 @@ export default function ResourceDetailPage() {
         />
       )}
       {tab === 'logs' && isPod && containers.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
+        <div className="text-center py-12 text-cluster-muted">
           <ScrollText className="w-8 h-8 mx-auto mb-3 opacity-50" />
           <p>No containers found for this pod</p>
         </div>
@@ -1603,38 +1603,38 @@ export default function ResourceDetailPage() {
       {tab === 'score-impact' && (
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-semibold text-white">Score Impact</h3>
-            <p className="text-sm text-gray-400 mt-1">
+            <h3 className="text-lg font-semibold text-cluster-text">Score Impact</h3>
+            <p className="text-sm text-cluster-muted mt-1">
               Scoring rules this resource currently triggers, and how to remediate them.
             </p>
           </div>
           {scoreImpactLoading && (
-            <div className="text-sm text-gray-400">Loading scoring rules…</div>
+            <div className="text-sm text-cluster-muted">Loading scoring rules…</div>
           )}
           {!scoreImpactLoading && scoreImpact && scoreImpact.rules.length === 0 && (
-            <div className="flex items-center gap-2 text-green-400 py-4 px-4 bg-green-500/5 border border-green-500/20 rounded-lg">
+            <div className="flex items-center gap-2 text-sev-ok py-4 px-4 bg-green-500/5 border border-green-500/20 rounded-lg">
               <CheckCircle className="w-5 h-5" />
               <span>This resource is not contributing to any scoring deductions.</span>
             </div>
           )}
           {!scoreImpactLoading && scoreImpact && scoreImpact.rules.map((rule, i) => (
-            <div key={i} className="bg-gray-800/50 border border-gray-700 rounded-lg p-4">
+            <div key={i} className="glass-panel border border-cluster-border rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-white">{rule.rule}</span>
+                <span className="font-medium text-cluster-text">{rule.rule}</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs px-2 py-0.5 rounded bg-blue-900/50 text-blue-300 uppercase tracking-wide">
+                  <span className="text-xs px-2 py-0.5 rounded bg-sev-info/15 text-sev-info uppercase tracking-wide">
                     {rule.dimension}
                   </span>
-                  <span className="text-xs font-mono text-red-400">{rule.impact}</span>
+                  <span className="text-xs font-mono text-sev-crit">{rule.impact}</span>
                 </div>
               </div>
               {rule.remediation && (
-                <p className="text-sm text-gray-300 leading-relaxed">{rule.remediation}</p>
+                <p className="text-sm text-cluster-text leading-relaxed">{rule.remediation}</p>
               )}
             </div>
           ))}
           {!scoreImpactLoading && !scoreImpact && (
-            <div className="text-sm text-gray-500">
+            <div className="text-sm text-cluster-muted">
               Score impact data unavailable. The analyzer may not have completed its first analysis cycle yet.
             </div>
           )}
@@ -1659,11 +1659,11 @@ function Section({
 }) {
   return (
     <div>
-      <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+      <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider mb-3 flex items-center gap-2">
         {icon}
         {title}
       </h3>
-      <div className="bg-gray-800/30 border border-gray-700/50 rounded-lg p-4">
+      <div className="glass-panel border border-cluster-border rounded-lg p-4">
         {children}
       </div>
     </div>
@@ -1688,19 +1688,19 @@ function CollapsibleSection({
   const toggle = controlledToggle || (() => setInternalExpanded(!internalExpanded))
 
   return (
-    <div className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden">
+    <div className="glass-panel border border-cluster-border rounded-lg overflow-hidden">
       <button
         onClick={toggle}
         className="w-full flex items-center gap-2 p-4 hover:bg-white/5 transition-colors text-left"
       >
         {isExpanded
-          ? <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-          : <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+          ? <ChevronDown className="w-4 h-4 text-cluster-muted shrink-0" />
+          : <ChevronRight className="w-4 h-4 text-cluster-muted shrink-0" />
         }
-        <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">{title}</h3>
+        <h3 className="text-sm font-medium text-cluster-muted uppercase tracking-wider">{title}</h3>
       </button>
       {isExpanded && (
-        <div className="border-t border-gray-700/50 p-4">
+        <div className="border-t border-cluster-border p-4">
           {children}
         </div>
       )}
@@ -1727,13 +1727,13 @@ function KVRow({
   return (
     <div className="flex items-center gap-2 py-1.5 text-sm">
       {icon}
-      <span className="text-gray-400 w-28 shrink-0 text-xs">{label}</span>
+      <span className="text-cluster-muted w-28 shrink-0 text-xs">{label}</span>
       {badge ? (
         <span className={clsx('px-2 py-0.5 text-xs font-medium rounded border', badgeColor)}>
           {value}
         </span>
       ) : (
-        <span className={clsx('text-gray-200 break-all text-xs', mono && 'font-mono')}>{value}</span>
+        <span className={clsx('text-cluster-text break-all text-xs', mono && 'font-mono')}>{value}</span>
       )}
     </div>
   )

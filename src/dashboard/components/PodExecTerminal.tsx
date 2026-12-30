@@ -120,7 +120,7 @@ export function PodExecTerminal({ namespace, podName, containers }: Props) {
             <select
               value={container}
               onChange={e => setContainer(e.target.value)}
-              className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm text-white"
+              className="bg-cluster-card border border-cluster-border rounded px-2 py-1 text-sm text-white"
             >
               {containers.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -128,7 +128,7 @@ export function PodExecTerminal({ namespace, podName, containers }: Props) {
           <select
             value={command}
             onChange={e => setCommand(e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm text-white"
+            className="bg-cluster-card border border-cluster-border rounded px-2 py-1 text-sm text-white"
           >
             <option value="/bin/sh">/bin/sh</option>
             <option value="/bin/bash">/bin/bash</option>
@@ -141,7 +141,7 @@ export function PodExecTerminal({ namespace, podName, containers }: Props) {
             Connect
           </button>
         </div>
-        <div className="bg-gray-900 border border-gray-700 rounded-lg h-[50vh] flex items-center justify-center text-gray-500 text-sm">
+        <div className="bg-cluster-card border border-cluster-border rounded-lg h-[50vh] flex items-center justify-center text-cluster-muted text-sm">
           Click "Connect" to start a terminal session
         </div>
       </div>
@@ -152,7 +152,7 @@ export function PodExecTerminal({ namespace, podName, containers }: Props) {
     <div>
       <div className="flex items-center gap-2 mb-2">
         <span className={`w-2 h-2 rounded-full ${connected ? 'bg-green-400' : 'bg-red-400'}`} />
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-cluster-muted">
           {connected ? `Connected — ${container} (${command})` : 'Disconnected'}
         </span>
       </div>

@@ -41,21 +41,21 @@ const categoryIcons: Record<string, typeof Lightbulb> = {
 
 const categoryColors: Record<string, { bg: string; text: string; border: string }> = {
   cost: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/30' },
-  reliability: { bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/30' },
-  security: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/30' },
-  architecture: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/30' },
+  reliability: { bg: 'bg-blue-500/10', text: 'text-sev-info', border: 'border-blue-500/30' },
+  security: { bg: 'bg-purple-500/10', text: 'text-accent', border: 'border-purple-500/30' },
+  architecture: { bg: 'bg-amber-500/10', text: 'text-sev-warn', border: 'border-amber-500/30' },
 }
 
 const effortColors: Record<string, string> = {
-  low: 'bg-green-500/20 text-green-300',
-  medium: 'bg-yellow-500/20 text-yellow-300',
-  high: 'bg-red-500/20 text-red-300',
+  low: 'bg-green-500/20 text-sev-ok',
+  medium: 'bg-yellow-500/20 text-sev-warn',
+  high: 'bg-red-500/20 text-sev-crit',
 }
 
 const riskColors: Record<string, string> = {
-  low: 'text-green-400',
-  medium: 'text-yellow-400',
-  high: 'text-red-400',
+  low: 'text-sev-ok',
+  medium: 'text-sev-warn',
+  high: 'text-sev-crit',
 }
 
 export function RecommendationsList({ recommendations, onApplyFix, onDismiss, onToast }: RecommendationsListProps) {
@@ -220,8 +220,8 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                   {/* AI Reasoning */}
                   <div className="mt-3 p-3 bg-black/20 rounded-lg">
                     <div className="flex items-center gap-1.5 mb-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                      <span className="text-xs text-purple-400 font-medium">AI Analysis</span>
+                      <Sparkles className="w-3.5 h-3.5 text-accent" />
+                      <span className="text-xs text-accent font-medium">AI Analysis</span>
                     </div>
                     <p className="text-sm text-cluster-muted">{rec.aiReasoning}</p>
                   </div>
@@ -318,8 +318,8 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
             {/* AI Reasoning */}
             <div className="p-4 bg-purple-500/10 rounded-lg border border-purple-500/30">
               <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-4 h-4 text-purple-400" />
-                <span className="text-sm font-medium text-purple-400">AI Analysis</span>
+                <Sparkles className="w-4 h-4 text-accent" />
+                <span className="text-sm font-medium text-accent">AI Analysis</span>
               </div>
               <p className="text-cluster-text">{selectedRec.aiReasoning}</p>
             </div>
@@ -334,8 +334,8 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                 >
                   {copiedId === `details-${selectedRec.id}` ? (
                     <>
-                      <Check className="w-4 h-4 text-green-400" />
-                      <span className="text-green-400">Copied!</span>
+                      <Check className="w-4 h-4 text-sev-ok" />
+                      <span className="text-sev-ok">Copied!</span>
                     </>
                   ) : (
                     <>
@@ -345,7 +345,7 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                   )}
                 </button>
               </div>
-              <pre className="p-4 bg-slate-900 rounded-lg overflow-x-auto text-sm text-emerald-400 font-mono">
+              <pre className="p-4 bg-cluster-card rounded-lg overflow-x-auto text-sm text-emerald-400 font-mono">
                 {generateFixYaml(selectedRec)}
               </pre>
             </div>
@@ -380,8 +380,8 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
           <div className="space-y-6">
             <div className="p-4 bg-amber-500/10 rounded-lg border border-amber-500/30">
               <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle className="w-5 h-5 text-amber-400" />
-                <span className="font-medium text-amber-400">Review Before Applying</span>
+                <AlertTriangle className="w-5 h-5 text-sev-warn" />
+                <span className="font-medium text-sev-warn">Review Before Applying</span>
               </div>
               <p className="text-sm text-cluster-muted">
                 Please review the following configuration changes before applying them to your cluster.
@@ -403,8 +403,8 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                 >
                   {copiedId === `apply-${selectedRec.id}` ? (
                     <>
-                      <Check className="w-4 h-4 text-green-400" />
-                      <span className="text-green-400">Copied!</span>
+                      <Check className="w-4 h-4 text-sev-ok" />
+                      <span className="text-sev-ok">Copied!</span>
                     </>
                   ) : (
                     <>
@@ -414,7 +414,7 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                   )}
                 </button>
               </div>
-              <pre className="p-4 bg-slate-900 rounded-lg overflow-x-auto text-sm text-emerald-400 font-mono">
+              <pre className="p-4 bg-cluster-card rounded-lg overflow-x-auto text-sm text-emerald-400 font-mono">
                 {generateFixYaml(selectedRec)}
               </pre>
             </div>
@@ -425,7 +425,7 @@ export function RecommendationsList({ recommendations, onApplyFix, onDismiss, on
                 <Terminal className="w-4 h-4 text-cluster-muted" />
                 <span className="text-sm font-medium text-cluster-muted">Manual Apply Command</span>
               </div>
-              <code className="text-sm text-blue-400">
+              <code className="text-sm text-sev-info">
                 kubectl apply -f recommended-fix.yaml
               </code>
             </div>

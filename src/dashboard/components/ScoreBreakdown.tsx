@@ -52,9 +52,9 @@ const dimensionConfig = {
 } as const
 
 const severityColors: Record<string, string> = {
-  critical: 'text-red-400 bg-red-500/10 border-red-500/20',
-  high: 'text-orange-400 bg-orange-500/10 border-orange-500/20',
-  medium: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
+  critical: 'text-sev-crit bg-red-500/10 border-red-500/20',
+  high: 'text-sev-high bg-orange-500/10 border-orange-500/20',
+  medium: 'text-sev-warn bg-yellow-500/10 border-yellow-500/20',
   low: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
 }
 
@@ -169,7 +169,7 @@ function FactorRow({
           !canDrill && 'cursor-default'
         )}
       >
-        <TrendingDown className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
+        <TrendingDown className="w-4 h-4 text-sev-crit flex-shrink-0" aria-hidden="true" />
         <span className="flex-1 text-slate-200 truncate">{factor.name}</span>
         <span className={clsx('text-xs font-medium px-2 py-0.5 rounded-full border', sevClass)}>
           {factor.impact > 0 ? '+' : ''}{factor.impact}
@@ -189,7 +189,7 @@ function FactorRow({
             </div>
           )}
           {!loading && warmingUp && (
-            <div className="text-xs text-amber-400">
+            <div className="text-xs text-sev-warn">
               Analyzer is completing its first analysis cycle — try again in a moment.
             </div>
           )}
@@ -208,7 +208,7 @@ function FactorRow({
                   <select
                     value={nsFilter}
                     onChange={e => setNsFilter(e.target.value)}
-                    className="text-xs bg-gray-800 border border-gray-700 rounded px-1.5 py-0.5 text-slate-300"
+                    className="text-xs bg-cluster-card border border-cluster-border rounded px-1.5 py-0.5 text-slate-300"
                     aria-label="Filter by namespace"
                   >
                     <option value="">All namespaces</option>
@@ -224,7 +224,7 @@ function FactorRow({
                   const label = r.namespace ? `${r.namespace}/${r.name}` : r.name
                   const content = (
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-400 uppercase text-[10px] tracking-wide">
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-cluster-border/50 text-slate-400 uppercase text-[10px] tracking-wide">
                         {r.kind}
                       </span>
                       <span className="font-mono text-slate-200 truncate">{label}</span>
@@ -234,8 +234,8 @@ function FactorRow({
                       {r.detail && (
                         <span className="text-slate-500 text-[11px] truncate">· {r.detail}</span>
                       )}
-                      <span className="ml-auto text-red-400 font-medium flex-shrink-0">{r.impact}</span>
-                      {link && <ExternalLink className="w-3 h-3 text-blue-400 flex-shrink-0" />}
+                      <span className="ml-auto text-sev-crit font-medium flex-shrink-0">{r.impact}</span>
+                      {link && <ExternalLink className="w-3 h-3 text-sev-info flex-shrink-0" />}
                     </div>
                   )
                   return link ? (
@@ -288,7 +288,7 @@ function DimensionCard({ name, dim }: { name: keyof typeof dimensionConfig; dim:
             ))}
           </div>
           <div className="text-xs text-slate-500 pt-2 border-t border-cluster-border">
-            Total impact: <span className="text-red-400 font-medium">{totalImpact}</span>
+            Total impact: <span className="text-sev-crit font-medium">{totalImpact}</span>
             {' '} across {dim.factors.reduce((s, f) => s + (f.resources?.length || 0), 0)} resources (preview)
           </div>
         </>

@@ -79,9 +79,9 @@ export function IncidentsFeed({ issues, onViewAll }: IncidentsFeedProps) {
                 <p className="text-xs text-cluster-muted mt-1 leading-relaxed line-clamp-2">
                   {issue.description}
                 </p>
-                {issue.affectedResources.length > 0 && (
+                {(issue.affectedResources ?? []).length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
-                    {issue.affectedResources.slice(0, 3).map(r => (
+                    {(issue.affectedResources ?? []).slice(0, 3).map(r => (
                       <span
                         key={r}
                         className="text-[10px] bg-cluster-border/50 text-cluster-muted rounded px-1.5 py-0.5 font-mono"
@@ -89,9 +89,9 @@ export function IncidentsFeed({ issues, onViewAll }: IncidentsFeedProps) {
                         {r}
                       </span>
                     ))}
-                    {issue.affectedResources.length > 3 && (
+                    {(issue.affectedResources ?? []).length > 3 && (
                       <span className="text-[10px] text-cluster-muted">
-                        +{issue.affectedResources.length - 3} more
+                        +{(issue.affectedResources ?? []).length - 3} more
                       </span>
                     )}
                   </div>

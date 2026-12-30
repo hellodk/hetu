@@ -273,11 +273,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-2xl font-bold text-cluster-text mb-6">Settings</h1>
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+      <h1 className="text-2xl font-semibold text-cluster-text mb-6">Settings</h1>
 
       {/* LLM Configuration */}
-      <div className="bg-cluster-card border border-cluster-border rounded-lg p-6 mb-6">
+      <div className="glass-panel border border-cluster-border rounded-xl p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-cluster-text flex items-center gap-2">
             <Brain className="w-5 h-5 text-purple-400" />
@@ -327,7 +327,7 @@ export default function SettingsPage() {
                 <button
                   onClick={() => discoverModels()}
                   disabled={discovering || !form.endpoint}
-                  className="flex items-center gap-1.5 px-3 py-2.5 text-sm bg-purple-600 hover:bg-purple-500 text-white rounded-lg disabled:opacity-40 transition-colors whitespace-nowrap"
+                  className="btn-primary flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap"
                 >
                   {discovering ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   {discovering ? 'Probing...' : 'Fetch Models'}
@@ -448,7 +448,7 @@ export default function SettingsPage() {
               <button
                 onClick={saveConfig}
                 disabled={saving || !hasChanges}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-blue-600 hover:bg-blue-500 text-white rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="btn-primary flex items-center gap-1.5 px-4 py-2 text-sm"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {saving ? 'Saving...' : 'Save Changes'}
@@ -478,7 +478,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Theme */}
-      <div className="bg-cluster-card border border-cluster-border rounded-lg p-6 mb-6">
+      <div className="glass-panel border border-cluster-border rounded-xl p-6 mb-6">
         <h2 className="text-lg font-semibold text-cluster-text flex items-center gap-2 mb-4">
           <Palette className="w-5 h-5 text-purple-400" />
           Appearance
@@ -550,7 +550,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Load Balancer Sources */}
-      <div id="lb-config" className="bg-cluster-card border border-cluster-border rounded-lg p-6">
+      <div id="lb-config" className="glass-panel border border-cluster-border rounded-xl p-6">
         <h2 className="text-lg font-semibold text-cluster-text flex items-center gap-2 mb-1">
           <Network className="w-5 h-5 text-blue-400" />
           Load Balancer Sources
@@ -650,7 +650,7 @@ export default function SettingsPage() {
               <button
                 onClick={addLB}
                 disabled={!newLB.name || !newLB.bucket || !newLB.region}
-                className="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="btn-primary px-3 py-1.5 text-xs"
               >
                 Add
               </button>
@@ -676,7 +676,7 @@ export default function SettingsPage() {
               <button
                 onClick={saveLBConfig}
                 disabled={lbSaving}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded disabled:opacity-60 transition-colors"
+                className="btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 {lbSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : lbSaved ? <CheckCircle className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
                 {lbSaved ? 'Saved' : 'Save'}
@@ -708,7 +708,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Cluster Capabilities */}
-      <div className="bg-cluster-card border border-cluster-border rounded-lg p-6">
+      <div className="glass-panel border border-cluster-border rounded-xl p-6">
         <h2 className="text-lg font-semibold text-cluster-text flex items-center gap-2 mb-4">
           <Server className="w-5 h-5 text-blue-400" />
           Cluster Capabilities

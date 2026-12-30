@@ -88,19 +88,19 @@ export function PodLogViewer({ namespace, podName, containers }: Props) {
           <select
             value={container}
             onChange={e => { setContainer(e.target.value); setLines([]) }}
-            className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm text-white"
+            className="bg-cluster-card border border-cluster-border rounded px-2 py-1 text-sm text-white"
           >
             {containers.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         )}
         <span className={`w-2 h-2 rounded-full ${connected ? 'bg-green-400' : 'bg-red-400'}`} />
-        <span className="text-xs text-gray-500">{connected ? 'Streaming' : 'Disconnected'}</span>
+        <span className="text-xs text-cluster-muted">{connected ? 'Streaming' : 'Disconnected'}</span>
         <span className="flex-1" />
-        <span className="text-xs text-gray-500">{lines.length} lines</span>
-        <button onClick={() => setLines([])} className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded" title="Clear">
+        <span className="text-xs text-cluster-muted">{lines.length} lines</span>
+        <button onClick={() => setLines([])} className="p-1.5 text-cluster-muted hover:text-cluster-text hover:bg-white/10 rounded" title="Clear">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
-        <button onClick={downloadLogs} className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded" title="Download">
+        <button onClick={downloadLogs} className="p-1.5 text-cluster-muted hover:text-cluster-text hover:bg-white/10 rounded" title="Download">
           <Download className="w-3.5 h-3.5" />
         </button>
         {!following && (
@@ -114,10 +114,10 @@ export function PodLogViewer({ namespace, podName, containers }: Props) {
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 bg-gray-950 border border-gray-700 rounded-lg font-mono text-xs leading-5 overflow-auto p-3"
+        className="flex-1 bg-gray-950 border border-cluster-border rounded-lg font-mono text-xs leading-5 overflow-auto p-3"
       >
         {lines.map((line, i) => (
-          <div key={i} className="text-gray-300 whitespace-pre-wrap break-all hover:bg-white/5">
+          <div key={i} className="text-cluster-text whitespace-pre-wrap break-all hover:bg-white/5">
             {line}
           </div>
         ))}

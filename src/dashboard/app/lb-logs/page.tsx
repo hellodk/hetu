@@ -121,13 +121,13 @@ const statusColor = (code: number) => {
 
 const methodBadge = (method: string) => {
   const colors: Record<string, string> = {
-    GET: 'bg-blue-900/40 text-blue-300',
-    POST: 'bg-green-900/40 text-green-300',
-    PUT: 'bg-yellow-900/40 text-yellow-300',
-    PATCH: 'bg-orange-900/40 text-orange-300',
-    DELETE: 'bg-red-900/40 text-red-300',
+    GET: 'bg-sev-info/15 text-sev-info',
+    POST: 'bg-sev-ok/15 text-sev-ok',
+    PUT: 'bg-sev-warn/15 text-sev-warn',
+    PATCH: 'bg-sev-high/15 text-sev-high',
+    DELETE: 'bg-sev-crit/15 text-sev-crit',
   }
-  return colors[method] || 'bg-gray-700 text-gray-300'
+  return colors[method] || 'bg-cluster-border/60 text-cluster-text'
 }
 
 /* ------------------------------------------------------------------ */
@@ -347,12 +347,12 @@ export default function LBLogsPage() {
   ]
 
   return (
-    <div className="p-6 min-h-screen">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 min-h-screen">
       {/* ================= HEADER ================= */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Zap className="w-6 h-6 text-blue-400" />
-          <h1 className="text-2xl font-bold text-cluster-text">Load Balancer Analytics</h1>
+          <Zap className="w-6 h-6 text-sev-info" />
+          <h1 className="text-2xl font-semibold text-cluster-text">Load Balancer Analytics</h1>
         </div>
         <div className="flex items-center gap-3">
           {lbs.length > 0 && (
@@ -389,7 +389,7 @@ export default function LBLogsPage() {
 
       {/* ================= ERROR BANNER ================= */}
       {error && (
-        <div className="mb-4 p-3 bg-red-900/20 border border-red-700/50 rounded-lg text-red-300 text-sm flex items-center gap-2">
+        <div className="mb-4 p-3 bg-sev-crit/15 border border-sev-crit/30 rounded-lg text-sev-crit text-sm flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           {error}
         </div>
@@ -398,7 +398,7 @@ export default function LBLogsPage() {
       {/* ================= INITIAL LOADING ================= */}
       {loading && !stats && lbs.length === 0 && (
         <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
+          <Loader2 className="w-8 h-8 animate-spin text-sev-info" />
         </div>
       )}
 
@@ -414,7 +414,7 @@ export default function LBLogsPage() {
           </p>
           <Link
             href="/settings#lb-config"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Configure in Settings
@@ -427,25 +427,25 @@ export default function LBLogsPage() {
           {/* ================= OVERVIEW CARDS ================= */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <OverviewCard
-              icon={<Activity className="w-4 h-4 text-blue-400" />}
+              icon={<Activity className="w-4 h-4 text-sev-info" />}
               label="Total Requests"
               value={stats.totalRequests.toLocaleString()}
             />
             <OverviewCard
-              icon={<AlertTriangle className="w-4 h-4 text-red-400" />}
+              icon={<AlertTriangle className="w-4 h-4 text-sev-crit" />}
               label="Error Rate"
               value={errorRate}
               alert={(stats.count4xx + stats.count5xx) > 0}
               sub={`${stats.count5xx.toLocaleString()} 5xx / ${stats.count4xx.toLocaleString()} 4xx`}
             />
             <OverviewCard
-              icon={<Clock className="w-4 h-4 text-yellow-400" />}
+              icon={<Clock className="w-4 h-4 text-sev-warn" />}
               label="p95 Latency"
               value={fmtMs(stats.p95Ms)}
               sub={`p50: ${fmtMs(stats.p50Ms)} / p99: ${fmtMs(stats.p99Ms)}`}
             />
             <OverviewCard
-              icon={<ArrowUpRight className="w-4 h-4 text-purple-400" />}
+              icon={<ArrowUpRight className="w-4 h-4 text-accent" />}
               label="Top Error URL"
               value={topErrorUrl.length > 40 ? topErrorUrl.slice(0, 40) + '...' : topErrorUrl}
               mono
@@ -453,9 +453,9 @@ export default function LBLogsPage() {
           </div>
 
           {/* ================= TRAFFIC TIMELINE ================= */}
-          <div className="bg-cluster-card border border-cluster-border rounded-lg p-5 mb-6">
+          <div className="glass-panel border border-cluster-border rounded-xl p-5 mb-6">
             <h2 className="text-sm font-semibold text-cluster-text mb-4 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-blue-400" />
+              <Activity className="w-4 h-4 text-sev-info" />
               Traffic Timeline (last 60 min)
             </h2>
             {timeline.length === 0 ? (
@@ -519,9 +519,9 @@ export default function LBLogsPage() {
           </div>
 
           {/* ================= LATENCY TIMELINE ================= */}
-          <div className="bg-cluster-card border border-cluster-border rounded-lg p-5 mb-6">
+          <div className="glass-panel border border-cluster-border rounded-xl p-5 mb-6">
             <h2 className="text-sm font-semibold text-cluster-text mb-4 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-yellow-400" />
+              <Clock className="w-4 h-4 text-sev-warn" />
               Latency Over Time (last 60 min)
             </h2>
             {timeline.length === 0 ? (
@@ -584,7 +584,7 @@ export default function LBLogsPage() {
                   onClick={() => setActiveTab(tab.key)}
                   className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px ${
                     activeTab === tab.key
-                      ? 'border-blue-500 text-blue-400'
+                      ? 'border-blue-500 text-sev-info'
                       : 'border-transparent text-cluster-muted hover:text-cluster-text hover:border-cluster-border'
                   }`}
                 >
@@ -598,7 +598,7 @@ export default function LBLogsPage() {
           {/* ---- Tab loading indicator ---- */}
           {tabLoading && (
             <div className="flex justify-center py-8">
-              <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-sev-info" />
             </div>
           )}
 
@@ -675,8 +675,8 @@ export default function LBLogsPage() {
                           </td>
                           <td className="px-4 py-2.5 text-right">
                             <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                              row.errorRate > 50 ? 'bg-red-900/30 text-red-300'
-                                : row.errorRate > 10 ? 'bg-yellow-900/30 text-yellow-300'
+                              row.errorRate > 50 ? 'bg-sev-crit/15 text-sev-crit'
+                                : row.errorRate > 10 ? 'bg-sev-warn/15 text-sev-warn'
                                 : 'bg-cluster-border text-cluster-text'
                             }`}>
                               {row.errorRate.toFixed(1)}%
@@ -775,7 +775,7 @@ export default function LBLogsPage() {
           {activeTab === 'search' && !tabLoading && (
             <div>
               {/* Filter bar */}
-              <div className="flex flex-wrap items-end gap-3 mb-4 p-4 bg-cluster-card border border-cluster-border rounded-lg">
+              <div className="flex flex-wrap items-end gap-3 mb-4 p-4 glass-panel border border-cluster-border rounded-xl">
                 <div className="flex flex-col gap-1">
                   <label className="text-xs text-cluster-muted">Status</label>
                   <select
@@ -814,7 +814,7 @@ export default function LBLogsPage() {
                 <button
                   onClick={runSearch}
                   disabled={searching}
-                  className="flex items-center gap-2 px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg text-white transition-colors"
+                  className="btn-primary flex items-center gap-2 px-4 py-1.5 text-sm"
                 >
                   {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   Search
@@ -831,7 +831,7 @@ export default function LBLogsPage() {
                 <EmptyState message="Run a search to see results" />
               ) : searching ? (
                 <div className="flex justify-center py-12">
-                  <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
+                  <Loader2 className="w-5 h-5 animate-spin text-sev-info" />
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-cluster-border">
@@ -929,7 +929,7 @@ function OverviewCard({
 }) {
   return (
     <div className={`p-4 rounded-lg border ${
-      alert ? 'bg-red-900/10 border-red-700/50' : 'bg-cluster-card border-cluster-border'
+      alert ? 'bg-sev-crit/15 border-sev-crit/30' : 'bg-cluster-card border-cluster-border'
     }`}>
       <div className="flex items-center gap-1.5 text-xs text-cluster-muted mb-1">{icon}{label}</div>
       <div className={`text-lg font-bold text-cluster-text truncate ${mono ? 'font-mono text-sm' : ''}`}>
