@@ -39,6 +39,7 @@ services:
       - AWS_REGION=${AWS_REGION:-}
       - DELIVERY_MODE=${DELIVERY_MODE:-nats}
       - ANALYZER_URL=http://analyzer:8081
+      - PROMETHEUS_ENDPOINT=${PROMETHEUS_URL:-http://vmsingle-monitoring.monitoring.svc.cluster.local:8428}
     volumes:
       - ${KUBECONFIG:-~/.kube/config}:/kubeconfig:ro
     restart: unless-stopped
@@ -88,8 +89,8 @@ services:
       # Outbound alerting webhooks (fired automatically on high/critical incidents)
       - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
-      # Prometheus (optional — enables metric enrichment in RCA prompts)
-      - PROMETHEUS_URL=${PROMETHEUS_URL:-}
+      # Prometheus / VictoriaMetrics (enables metric enrichment in RCA prompts & optimizers)
+      - PROMETHEUS_URL=${PROMETHEUS_URL:-http://vmsingle-monitoring.monitoring.svc.cluster.local:8428}
     volumes:
       - analyzer_config:/data/hetu
       - ${KUBECONFIG:-~/.kube/config}:/kubeconfig:ro
