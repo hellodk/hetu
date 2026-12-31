@@ -58,6 +58,7 @@ type Config struct {
 	APIPort          int           `json:"apiPort"`
 	MaxTokens        int           `json:"maxTokens"`
 	Temperature      float64       `json:"temperature"`
+	DailyTokenBudget int           `json:"dailyTokenBudget"`
 }
 
 // Analyzer is the main analyzer service
@@ -83,6 +84,14 @@ type Analyzer struct {
 	// data; a later degraded cycle does NOT flip it back — the process
 	// still serves its API meaningfully then.
 	ready atomic.Bool
+
+	// analysisRunning prevents overlapping scheduled/manual analysis cycles.
+	analysisRunning atomic.Bool
+
+	// Daily LLM token budget accounting (SRE-09).
+	dailyTokensMu   sync.Mutex
+	dailyTokensUsed int64
+	dailyTokensDay  string
 
 	// Profile state: "live" or "mock". Controlled at startup via PROFILE env
 	// var and at runtime via POST /api/v1/profile. The default is "live" —
@@ -1051,6 +1060,11 @@ func (a *Analyzer) runAnalysis(ctx context.Context) {
 	if a.getProfile() == types.ProfileMock {
 		return
 	}
+	if !a.analysisRunning.CompareAndSwap(false, true) {
+		log.Debug().Msg("Analysis already running; skipping overlapping cycle")
+		return
+	}
+	defer a.analysisRunning.Store(false)
 
 	start := time.Now()
 	a.analysisRuns.Inc()
@@ -1502,8 +1516,45 @@ func (a *Analyzer) mockTelemetryEvents() []types.TelemetryEvent {
 	return events
 }
 
+func (a *Analyzer) checkDailyTokenBudget() error {
+	a.configMu.RLock()
+	budget := a.config.DailyTokenBudget
+	a.configMu.RUnlock()
+	if budget <= 0 {
+		return nil
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	a.dailyTokensMu.Lock()
+	defer a.dailyTokensMu.Unlock()
+	if a.dailyTokensDay != today {
+		a.dailyTokensDay = today
+		a.dailyTokensUsed = 0
+	}
+	if a.dailyTokensUsed >= int64(budget) {
+		return fmt.Errorf("daily LLM token budget exceeded (%d/%d)", a.dailyTokensUsed, budget)
+	}
+	return nil
+}
+
+func (a *Analyzer) recordDailyTokens(tokens int) {
+	if tokens <= 0 {
+		return
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	a.dailyTokensMu.Lock()
+	defer a.dailyTokensMu.Unlock()
+	if a.dailyTokensDay != today {
+		a.dailyTokensDay = today
+		a.dailyTokensUsed = 0
+	}
+	a.dailyTokensUsed += int64(tokens)
+}
+
 // runLLMAnalysis executes LLM analysis with the given template
 func (a *Analyzer) runLLMAnalysis(ctx context.Context, templateName string, data map[string]any) (map[string]any, error) {
+	if err := a.checkDailyTokenBudget(); err != nil {
+		return nil, err
+	}
 	tmpl, ok := a.promptTemplates[templateName]
 	if !ok {
 		return nil, fmt.Errorf("template %s not found", templateName)
@@ -1570,6 +1621,7 @@ func (a *Analyzer) runLLMAnalysis(ctx context.Context, templateName string, data
 
 	// Update token usage
 	a.llmTokensUsed.Add(float64(llmResp.Usage.TotalTokens))
+	a.recordDailyTokens(llmResp.Usage.TotalTokens)
 
 	// Parse response content
 	if len(llmResp.Choices) == 0 {
@@ -1838,12 +1890,13 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 			}
 		}
 
-		// Extract recommendations
+		// Extract recommendations (do not aggregate unverified LLM estimatedSavings
+		// into report.EstimatedSavings — only price-backed optimizer calculations
+		// should produce USD totals; see DEV-06).
 		if recs, ok := llmResponse["recommendations"].([]any); ok {
 			for i, rec := range recs {
 				if recMap, ok := rec.(map[string]any); ok {
-					savings := getFloat(recMap, "estimatedSavings", 0)
-					report.Recommendations = append(report.Recommendations, types.Recommendation{
+					recOut := types.Recommendation{
 						ID:          fmt.Sprintf("rec-%d", i),
 						Category:    getString(recMap, "category", "reliability"),
 						Title:       getString(recMap, "title", "Recommendation"),
@@ -1854,13 +1907,9 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 						Impact: types.RecommendationImpact{
 							Effort:    getString(recMap, "effort", "medium"),
 							RiskLevel: getString(recMap, "risk", "low"),
-							CostSavings: &types.CostSavings{
-								Monthly:  savings,
-								Currency: "USD",
-							},
 						},
-					})
-					report.EstimatedSavings += savings
+					}
+					report.Recommendations = append(report.Recommendations, recOut)
 				}
 			}
 		}
@@ -2837,6 +2886,14 @@ func (a *Analyzer) handleTriggerAnalysis(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if a.analysisRunning.Load() {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(map[string]string{
+			"status": "analysis already running",
+		})
+		return
+	}
 
 	go a.runAnalysis(context.Background())
 
@@ -3220,6 +3277,7 @@ func main() {
 		APIPort:          getEnvIntOrDefault("API_PORT", ucfg.Server.APIPort),
 		MaxTokens:        getEnvIntOrDefault("LLM_MAX_TOKENS", ucfg.LLM.MaxTokens),
 		Temperature:      getEnvFloatOrDefault("LLM_TEMPERATURE", ucfg.LLM.Temperature),
+		DailyTokenBudget: getEnvIntOrDefault("LLM_DAILY_TOKEN_BUDGET", ucfg.LLM.DailyTokenBudget),
 	}
 
 	// Validate LLM configuration — local OpenAI-compatible servers (Ollama/llama.cpp/vLLM)

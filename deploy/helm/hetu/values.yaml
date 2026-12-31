@@ -297,6 +297,22 @@ llm:
   dailyTokenBudget: 1000000
 
 # =============================================================================
+# Authentication (DEP-05)
+# Analyzer fails closed unless apiTokenSecret, oidc.issuerUrl, or devMode is set.
+# =============================================================================
+auth:
+  devMode: false
+  apiTokenSecret:
+    name: ""
+    key: token
+  oidc:
+    issuerUrl: ""
+    audience: ""
+  collectorApiTokenSecret:
+    name: ""
+    key: token
+
+# =============================================================================
 # Safety rails (control RBAC width and exec)
 # =============================================================================
 writeActions:

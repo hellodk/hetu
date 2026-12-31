@@ -80,6 +80,7 @@ type Collector struct {
 	metricsCollected  prometheus.Counter
 	collectionErrors  prometheus.Counter
 	bufferUtilization prometheus.Gauge
+	bufferDropped     prometheus.GaugeFunc
 }
 
 // RingBuffer is a thread-safe generic circular buffer for telemetry data
@@ -90,6 +91,7 @@ type RingBuffer[T any] struct {
 	tail     int
 	size     int
 	capacity int
+	dropped  uint64
 }
 
 // NewRingBuffer creates a new ring buffer
@@ -112,7 +114,15 @@ func (rb *RingBuffer[T]) Push(item T) {
 		rb.size++
 	} else {
 		rb.head = (rb.head + 1) % rb.capacity
+		rb.dropped++
 	}
+}
+
+// Dropped returns the total number of oldest items overwritten due to capacity.
+func (rb *RingBuffer[T]) Dropped() uint64 {
+	rb.mu.RLock()
+	defer rb.mu.RUnlock()
+	return rb.dropped
 }
 
 // GetAll returns all items in the buffer
@@ -203,11 +213,19 @@ func (c *Collector) initMetrics() {
 		Help: "Current buffer utilization ratio",
 	})
 
+	c.bufferDropped = prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+		Name: "cluster_intel_buffer_dropped_total",
+		Help: "Total number of oldest telemetry entries overwritten in bounded ring buffers",
+	}, func() float64 {
+		return float64(c.eventBuffer.Dropped() + c.metricsBuffer.Dropped())
+	})
+
 	c.registry.MustRegister(
 		c.eventsCollected,
 		c.metricsCollected,
 		c.collectionErrors,
 		c.bufferUtilization,
+		c.bufferDropped,
 	)
 }
 

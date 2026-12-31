@@ -400,14 +400,30 @@ func (s *SecurityScanner) checkNetworkPolicies(ctx context.Context) []SecFinding
 		return nil
 	}
 
-	// Build set of namespaces that have at least one network policy
+	// Build set of namespaces that have at least one network policy and those
+	// with effective default-deny rules in both ingress and egress directions.
 	nsWithPolicy := map[string]bool{}
-	nsWithDefaultDeny := map[string]bool{}
+	nsDenyIngress := map[string]bool{}
+	nsDenyEgress := map[string]bool{}
 	for _, np := range netpols.Items {
 		nsWithPolicy[np.Namespace] = true
-		// A default deny policy has an empty podSelector and at least one policyType
-		if len(np.Spec.PodSelector.MatchLabels) == 0 && len(np.Spec.PolicyTypes) > 0 {
-			nsWithDefaultDeny[np.Namespace] = true
+		emptySelector := len(np.Spec.PodSelector.MatchLabels) == 0 && len(np.Spec.PodSelector.MatchExpressions) == 0
+		if !emptySelector {
+			continue
+		}
+		for _, pt := range np.Spec.PolicyTypes {
+			if pt == "Ingress" && len(np.Spec.Ingress) == 0 {
+				nsDenyIngress[np.Namespace] = true
+			}
+			if pt == "Egress" && len(np.Spec.Egress) == 0 {
+				nsDenyEgress[np.Namespace] = true
+			}
+		}
+	}
+	nsWithDefaultDeny := map[string]bool{}
+	for ns := range nsWithPolicy {
+		if nsDenyIngress[ns] && nsDenyEgress[ns] {
+			nsWithDefaultDeny[ns] = true
 		}
 	}
 

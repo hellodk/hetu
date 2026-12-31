@@ -248,3 +248,16 @@ func TestPublishPreliminaryReport_DoesNotPoisonHistory(t *testing.T) {
 		t.Fatalf("expected reportHistory length 1, got %d", len(a.reportHistory))
 	}
 }
+
+func TestAnalyzer_DailyTokenBudget(t *testing.T) {
+	a := &Analyzer{
+		config: Config{DailyTokenBudget: 100},
+	}
+	if err := a.checkDailyTokenBudget(); err != nil {
+		t.Fatalf("expected budget check to pass initially, got: %v", err)
+	}
+	a.recordDailyTokens(100)
+	if err := a.checkDailyTokenBudget(); err == nil {
+		t.Fatal("expected budget check to fail once daily limit is reached")
+	}
+}

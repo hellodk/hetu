@@ -85,19 +85,32 @@ func (o *RightSizingOptimizer) Run(ctx OptimizerContext) ([]OptRecommendation, e
 			continue
 		}
 
-		// Categorize
+		// Categorize CPU and memory independently so a container with low CPU
+		// usage and high memory pressure is never misclassified as wholly
+		// over-provisioned (DEV-03).
 		cpuRatio := safeDivide(cpuUsed, cpuReq)
 		memRatio := safeDivide(memUsed, memReq)
+
+		cpuOver := cpuReq > 0 && cpuRatio < 0.30
+		memOver := memReq > 0 && memRatio < 0.30
+		cpuUnder := cpuReq > 0 && cpuRatio > 0.85
+		memUnder := memReq > 0 && memRatio > 0.85
 
 		var category string
 		var severity string
 		switch {
-		case cpuRatio < 0.30 || memRatio < 0.30:
-			category = "over-provisioned"
-			severity = "medium"
-		case cpuRatio > 0.85 || memRatio > 0.85:
+		case cpuUnder || memUnder:
 			category = "under-provisioned"
 			severity = "high"
+		case cpuOver && memOver:
+			category = "over-provisioned"
+			severity = "medium"
+		case cpuOver:
+			category = "cpu-over-provisioned"
+			severity = "low"
+		case memOver:
+			category = "memory-over-provisioned"
+			severity = "low"
 		default:
 			continue // optimal, skip
 		}

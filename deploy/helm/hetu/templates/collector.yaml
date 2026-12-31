@@ -79,6 +79,13 @@ spec:
             {{- end }}
             - name: ANALYZER_URL
               value: "http://{{ include "hetu.fullname" . }}-analyzer:8081"
+            {{- if .Values.auth.collectorApiTokenSecret.name }}
+            - name: COLLECTOR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.collectorApiTokenSecret.name | quote }}
+                  key: {{ .Values.auth.collectorApiTokenSecret.key | quote }}
+            {{- end }}
             {{- with .Values.collector.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
