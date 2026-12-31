@@ -148,7 +148,7 @@ func (c *podLogCollector) reconcile(ctx context.Context) {
 		namespaces = []string{""}
 	}
 
-	activePods := map[string]bool{}
+	activeKeys := map[string]bool{}
 
 	for _, ns := range namespaces {
 		pods, err := c.clientset.CoreV1().Pods(ns).List(ctx, metav1.ListOptions{
@@ -160,17 +160,21 @@ func (c *podLogCollector) reconcile(ctx context.Context) {
 		}
 
 		for _, pod := range pods.Items {
-			key := pod.Namespace + "/" + pod.Name
-			activePods[key] = true
+			podID := string(pod.UID)
+			if podID == "" {
+				podID = pod.Namespace + "/" + pod.Name
+			}
+			svc := inferService(pod)
+			for _, container := range pod.Spec.Containers {
+				key := podID + "/" + container.Name
+				activeKeys[key] = true
 
-			c.trackedMu.Lock()
-			_, exists := c.tracked[key]
-			c.trackedMu.Unlock()
+				c.trackedMu.Lock()
+				_, exists := c.tracked[key]
+				c.trackedMu.Unlock()
 
-			if !exists {
-				svc := inferService(pod)
-				for _, container := range pod.Spec.Containers {
-					c.startTailer(ctx, pod.Namespace, pod.Name, container.Name, svc)
+				if !exists {
+					c.startTailer(ctx, key, pod.Namespace, pod.Name, container.Name, svc)
 				}
 			}
 		}
@@ -178,7 +182,7 @@ func (c *podLogCollector) reconcile(ctx context.Context) {
 
 	c.trackedMu.Lock()
 	for key, cancelFn := range c.tracked {
-		if !activePods[key] {
+		if !activeKeys[key] {
 			cancelFn()
 			delete(c.tracked, key)
 		}
@@ -186,9 +190,8 @@ func (c *podLogCollector) reconcile(ctx context.Context) {
 	c.trackedMu.Unlock()
 }
 
-func (c *podLogCollector) startTailer(ctx context.Context, namespace, pod, container, service string) {
+func (c *podLogCollector) startTailer(ctx context.Context, key, namespace, pod, container, service string) {
 	tailCtx, cancelFn := context.WithCancel(ctx)
-	key := namespace + "/" + pod
 
 	c.trackedMu.Lock()
 	c.tracked[key] = cancelFn
@@ -197,10 +200,16 @@ func (c *podLogCollector) startTailer(ctx context.Context, namespace, pod, conta
 	c.wg.Add(1)
 	go func() {
 		defer c.wg.Done()
+		defer func() {
+			cancelFn()
+			c.trackedMu.Lock()
+			delete(c.tracked, key)
+			c.trackedMu.Unlock()
+		}()
 		c.tailPod(tailCtx, namespace, pod, container, service)
 	}()
 
-	log.Debug().Str("pod", key).Str("container", container).Msg("podlogs: started tailer")
+	log.Debug().Str("key", key).Str("pod", namespace+"/"+pod).Str("container", container).Msg("podlogs: started tailer")
 }
 
 func (c *podLogCollector) tailPod(ctx context.Context, namespace, pod, container, service string) {

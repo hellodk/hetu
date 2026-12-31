@@ -762,14 +762,11 @@ func TestBuildHealthReport_WithLLMResponse(t *testing.T) {
 	if rec.Impact.RiskLevel != "low" {
 		t.Errorf("Expected risk 'low', got %s", rec.Impact.RiskLevel)
 	}
-	if rec.Impact.CostSavings == nil || rec.Impact.CostSavings.Monthly != 50.0 {
-		t.Errorf("Expected monthly savings 50.0, got %v", rec.Impact.CostSavings)
+	if rec.Impact.CostSavings != nil {
+		t.Errorf("Expected unverified LLM CostSavings to be omitted, got %v", rec.Impact.CostSavings)
 	}
-	if rec.Impact.CostSavings.Currency != "USD" {
-		t.Errorf("Expected currency 'USD', got %s", rec.Impact.CostSavings.Currency)
-	}
-	if report.EstimatedSavings != 50.0 {
-		t.Errorf("Expected estimated savings 50.0, got %f", report.EstimatedSavings)
+	if report.EstimatedSavings != 0.0 {
+		t.Errorf("Expected unverified LLM estimated savings to be excluded (0.0), got %f", report.EstimatedSavings)
 	}
 }
 
@@ -810,8 +807,8 @@ func TestBuildHealthReport_WithMultipleRecommendations_SumsEstimatedSavings(t *t
 	if len(report.Recommendations) != 2 {
 		t.Fatalf("Expected 2 recommendations, got %d", len(report.Recommendations))
 	}
-	if report.EstimatedSavings != 100.0 {
-		t.Errorf("Expected total estimated savings 100.0, got %f", report.EstimatedSavings)
+	if report.EstimatedSavings != 0.0 {
+		t.Errorf("Expected unverified LLM estimatedSavings to be excluded (0.0), got %f", report.EstimatedSavings)
 	}
 	// Check priority mapping: priority 5 -> medium, priority 1 -> critical
 	if report.Recommendations[0].Severity != "medium" {

@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version: '1.26'
 
       # Built from source so its Go matches setup-go's: upstream v1.64.8
       # release binaries are built with go1.24 and refuse go>=1.25 modules.
@@ -49,7 +49,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Enable pnpm (version pinned in src/dashboard/package.json)
         run: corepack enable

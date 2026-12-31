@@ -20,7 +20,7 @@ spec:
         {{- include "hetu.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: collector
     spec:
-      serviceAccountName: hetu
+      serviceAccountName: hetu-collector
       securityContext:
         {{- include "hetu.podSecurityContext" (dict "top" .Values.podSecurityContext "override" (default dict .Values.collector.podSecurityContext)) | nindent 8 }}
       {{- with .Values.global.imagePullSecrets }}
@@ -55,7 +55,7 @@ spec:
           env:
             - name: CI_CONFIG
               value: /etc/hetu/config.yaml
-            - name: CI_COLLECTOR_PROMETHEUS_URL
+            - name: PROMETHEUS_ENDPOINT
               value: {{ .Values.collector.prometheusUrl | quote }}
             - name: ENABLE_PODLOGS
               value: {{ .Values.collector.podlogs.enabled | quote }}
@@ -79,6 +79,13 @@ spec:
             {{- end }}
             - name: ANALYZER_URL
               value: "http://{{ include "hetu.fullname" . }}-analyzer:8081"
+            {{- if .Values.auth.collectorApiTokenSecret.name }}
+            - name: COLLECTOR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.collectorApiTokenSecret.name | quote }}
+                  key: {{ .Values.auth.collectorApiTokenSecret.key | quote }}
+            {{- end }}
             {{- with .Values.collector.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

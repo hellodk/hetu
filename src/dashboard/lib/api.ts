@@ -28,8 +28,10 @@ export function getWsUrl(): string {
   if (api) {
     return api.replace(/^http/, 'ws')
   }
-  // Fallback: same host, default analyzer port
-  return `ws://${window.location.hostname}:18081`
+  // Same-origin fallback so WSS works behind standard HTTPS/ingress setups
+  // without exposing an internal analyzer port to the browser (DEP-07 / UX-04).
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${proto}//${window.location.host}${BASE_PATH}`
 }
 
 export async function apiFetch<T>(path: string): Promise<T> {

@@ -18,9 +18,9 @@ func (o *HPAOptimizer) Run(ctx OptimizerContext) ([]OptRecommendation, error) {
 
 	var recs []OptRecommendation
 
-	// Query HPA current vs max replicas over time
+	// Query HPAs sustained at max replicas over 15m (avoid single-sample spike false positives)
 	stuckAtMax, err := queryPromInstant(ctx.PrometheusURL,
-		`kube_horizontalpodautoscaler_status_current_replicas == kube_horizontalpodautoscaler_spec_max_replicas`)
+		`min_over_time(kube_horizontalpodautoscaler_status_current_replicas[15m]) == kube_horizontalpodautoscaler_spec_max_replicas`)
 	if err != nil {
 		log.Warn().Err(err).Msg("Failed to query HPA stuck-at-max")
 	}
@@ -70,9 +70,9 @@ func (o *HPAOptimizer) Run(ctx OptimizerContext) ([]OptRecommendation, error) {
 		})
 	}
 
-	// Query HPAs with min == current for extended periods (over-provisioned min)
+	// Query HPAs sustained at min replicas over 15m (possibly over-provisioned min)
 	stuckAtMin, err := queryPromInstant(ctx.PrometheusURL,
-		`kube_horizontalpodautoscaler_status_current_replicas == kube_horizontalpodautoscaler_spec_min_replicas and kube_horizontalpodautoscaler_spec_min_replicas > 1`)
+		`max_over_time(kube_horizontalpodautoscaler_status_current_replicas[15m]) == kube_horizontalpodautoscaler_spec_min_replicas and kube_horizontalpodautoscaler_spec_min_replicas > 1`)
 	if err != nil {
 		log.Warn().Err(err).Msg("Failed to query HPA stuck-at-min")
 	}

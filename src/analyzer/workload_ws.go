@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,8 +23,37 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 )
 
+func checkWSOrigin(r *http.Request) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	if strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	normalized := strings.TrimRight(strings.ToLower(origin), "/")
+	allowed := strings.TrimSpace(os.Getenv("ALLOWED_ORIGINS"))
+	if allowed == "" {
+		allowed = strings.TrimSpace(os.Getenv("CORS_ORIGINS"))
+	}
+	for _, raw := range strings.Split(allowed, ",") {
+		entry := strings.TrimRight(strings.ToLower(strings.TrimSpace(raw)), "/")
+		if entry == "" {
+			continue
+		}
+		if entry == "*" || entry == normalized {
+			return true
+		}
+	}
+	return false
+}
+
 var upgrader = websocket.Upgrader{
-	CheckOrigin:     func(r *http.Request) bool { return true },
+	CheckOrigin:     checkWSOrigin,
 	ReadBufferSize:  4096,
 	WriteBufferSize: 4096,
 }
@@ -192,6 +224,10 @@ func (h *WorkloadHandler) handlePodExec(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, fmt.Sprintf("namespace %q is protected", ns), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), ns) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", ns), http.StatusForbidden)
+		return
+	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -290,25 +326,57 @@ func (h *WorkloadHandler) handleScale(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "replicas required", http.StatusBadRequest)
 		return
 	}
+	if *req.Replicas < 0 {
+		http.Error(w, "replicas must be non-negative", http.StatusBadRequest)
+		return
+	}
 	if h.isProtected(req.Namespace) {
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
+		return
+	}
 
 	ctx := r.Context()
-	scale, err := h.clientset.AppsV1().Deployments(req.Namespace).GetScale(ctx, req.Name, metav1.GetOptions{})
-	if err != nil {
-		http.Error(w, err.Error(), statusFromK8sErr(err))
+	kind := strings.ToLower(strings.TrimSpace(req.Kind))
+	var err error
+	switch kind {
+	case "", "deployment", "deployments":
+		scale, getErr := h.clientset.AppsV1().Deployments(req.Namespace).GetScale(ctx, req.Name, metav1.GetOptions{})
+		if getErr != nil {
+			http.Error(w, getErr.Error(), statusFromK8sErr(getErr))
+			return
+		}
+		scale.Spec.Replicas = *req.Replicas
+		_, err = h.clientset.AppsV1().Deployments(req.Namespace).UpdateScale(ctx, req.Name, scale, metav1.UpdateOptions{})
+	case "statefulset", "statefulsets":
+		scale, getErr := h.clientset.AppsV1().StatefulSets(req.Namespace).GetScale(ctx, req.Name, metav1.GetOptions{})
+		if getErr != nil {
+			http.Error(w, getErr.Error(), statusFromK8sErr(getErr))
+			return
+		}
+		scale.Spec.Replicas = *req.Replicas
+		_, err = h.clientset.AppsV1().StatefulSets(req.Namespace).UpdateScale(ctx, req.Name, scale, metav1.UpdateOptions{})
+	case "replicaset", "replicasets":
+		scale, getErr := h.clientset.AppsV1().ReplicaSets(req.Namespace).GetScale(ctx, req.Name, metav1.GetOptions{})
+		if getErr != nil {
+			http.Error(w, getErr.Error(), statusFromK8sErr(getErr))
+			return
+		}
+		scale.Spec.Replicas = *req.Replicas
+		_, err = h.clientset.AppsV1().ReplicaSets(req.Namespace).UpdateScale(ctx, req.Name, scale, metav1.UpdateOptions{})
+	default:
+		http.Error(w, fmt.Sprintf("unsupported workload kind %q for scale", req.Kind), http.StatusBadRequest)
 		return
 	}
-	scale.Spec.Replicas = *req.Replicas
-	_, err = h.clientset.AppsV1().Deployments(req.Namespace).UpdateScale(ctx, req.Name, scale, metav1.UpdateOptions{})
 	if err != nil {
 		http.Error(w, err.Error(), statusFromK8sErr(err))
 		return
 	}
 
-	h.writeAudit("user", "workload.scale", map[string]any{
+	h.writeAudit(authUserFromContext(ctx), "workload.scale", map[string]any{
 		"kind": req.Kind, "namespace": req.Namespace, "name": req.Name,
 	}, map[string]any{"replicas": *req.Replicas}, "success")
 
@@ -323,6 +391,10 @@ func (h *WorkloadHandler) handleRestart(w http.ResponseWriter, r *http.Request) 
 	}
 	if h.isProtected(req.Namespace) {
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
+		return
+	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
 		return
 	}
 
@@ -344,7 +416,7 @@ func (h *WorkloadHandler) handleRestart(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	h.writeAudit("user", "workload.restart", map[string]any{
+	h.writeAudit(authUserFromContext(ctx), "workload.restart", map[string]any{
 		"kind": req.Kind, "namespace": req.Namespace, "name": req.Name,
 	}, nil, "success")
 
@@ -361,6 +433,10 @@ func (h *WorkloadHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
+		return
+	}
 
 	ctx := r.Context()
 	gvr := gvrFromAction(req)
@@ -375,7 +451,7 @@ func (h *WorkloadHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.writeAudit("user", "workload.delete", map[string]any{
+	h.writeAudit(authUserFromContext(ctx), "workload.delete", map[string]any{
 		"kind": req.Kind, "namespace": req.Namespace, "name": req.Name,
 	}, nil, "success")
 
@@ -383,6 +459,33 @@ func (h *WorkloadHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 // --- Helpers -----------------------------------------------------------------
+
+// isNamespaceAuthorized enforces optional application-level authorization on
+// mutating and exec operations (SEC-07).
+//   - AUTH_ADMIN_USERS: comma-separated principals allowed on all namespaces.
+//   - AUTH_ALLOWED_NAMESPACES: comma-separated namespaces non-admin principals
+//     may act on. Empty means unrestricted (backwards compatible default).
+func isNamespaceAuthorized(user, ns string) bool {
+	admins := strings.TrimSpace(os.Getenv("AUTH_ADMIN_USERS"))
+	allowedNS := strings.TrimSpace(os.Getenv("AUTH_ALLOWED_NAMESPACES"))
+	if admins == "" && allowedNS == "" {
+		return true
+	}
+	for _, raw := range strings.Split(admins, ",") {
+		if a := strings.TrimSpace(raw); a != "" && strings.EqualFold(a, user) {
+			return true
+		}
+	}
+	if allowedNS == "" {
+		return false
+	}
+	for _, raw := range strings.Split(allowedNS, ",") {
+		if candidate := strings.TrimSpace(raw); candidate != "" && candidate == ns {
+			return true
+		}
+	}
+	return false
+}
 
 func (h *WorkloadHandler) isProtected(ns string) bool {
 	for _, p := range h.protectedNS {

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -57,6 +58,7 @@ type Config struct {
 	APIPort          int           `json:"apiPort"`
 	MaxTokens        int           `json:"maxTokens"`
 	Temperature      float64       `json:"temperature"`
+	DailyTokenBudget int           `json:"dailyTokenBudget"`
 }
 
 // Analyzer is the main analyzer service
@@ -82,6 +84,14 @@ type Analyzer struct {
 	// data; a later degraded cycle does NOT flip it back — the process
 	// still serves its API meaningfully then.
 	ready atomic.Bool
+
+	// analysisRunning prevents overlapping scheduled/manual analysis cycles.
+	analysisRunning atomic.Bool
+
+	// Daily LLM token budget accounting (SRE-09).
+	dailyTokensMu   sync.Mutex
+	dailyTokensUsed int64
+	dailyTokensDay  string
 
 	// Profile state: "live" or "mock". Controlled at startup via PROFILE env
 	// var and at runtime via POST /api/v1/profile. The default is "live" —
@@ -1020,6 +1030,14 @@ func (a *Analyzer) ingestWarningEventsAsErrors(events []types.TelemetryEvent) {
 		if evt.Type != "Warning" {
 			continue
 		}
+		sourceID := evt.ID
+		if sourceID != "" {
+			sourceID = sourceID + "|" + evt.Timestamp.UTC().Format(time.RFC3339Nano)
+		} else {
+			sourceID = fmt.Sprintf("%s/%s/%s/%s/%s",
+				evt.Reason, evt.InvolvedObject.Namespace, evt.InvolvedObject.Name,
+				evt.Timestamp.UTC().Format(time.RFC3339Nano), evt.Message)
+		}
 		a.errorAggregator.Ingest(IngestEvent{
 			Timestamp:   evt.Timestamp,
 			Namespace:   evt.InvolvedObject.Namespace,
@@ -1029,6 +1047,7 @@ func (a *Analyzer) ingestWarningEventsAsErrors(events []types.TelemetryEvent) {
 			Message:     evt.Message,
 			Reason:      evt.Reason,
 			Fingerprint: fmt.Sprintf("%s/%s/%s", evt.Reason, evt.InvolvedObject.Namespace, evt.InvolvedObject.Name),
+			SourceID:    sourceID,
 		})
 	}
 }
@@ -1041,6 +1060,11 @@ func (a *Analyzer) runAnalysis(ctx context.Context) {
 	if a.getProfile() == types.ProfileMock {
 		return
 	}
+	if !a.analysisRunning.CompareAndSwap(false, true) {
+		log.Debug().Msg("Analysis already running; skipping overlapping cycle")
+		return
+	}
+	defer a.analysisRunning.Store(false)
 
 	start := time.Now()
 	a.analysisRuns.Inc()
@@ -1086,7 +1110,7 @@ func (a *Analyzer) runAnalysis(ctx context.Context) {
 	prelim := a.buildHealthReport(events, metrics, nil)
 	prelim.Status = a.buildReportStatus(prelim.Scores != nil)
 	a.recordAnalysisOutcome(nil)
-	a.publishReport(prelim)
+	a.publishPreliminaryReport(prelim)
 
 	// Feed warning events into the ErrorAggregator so the Errors page shows
 	// K8s-native error patterns (CrashLoopBackOff, OOMKilled, etc.) without
@@ -1229,6 +1253,19 @@ func (a *Analyzer) broadcastReport(report *types.ClusterHealthReport) {
 			// Client slow, drop the report
 		}
 	}
+}
+
+// publishPreliminaryReport broadcasts a telemetry-only report for cold-start
+// responsiveness without adding it to reportHistory or overwriting a completed
+// latestReport (which would cause same-cycle trend comparisons).
+func (a *Analyzer) publishPreliminaryReport(report *types.ClusterHealthReport) {
+	a.reportMu.Lock()
+	if a.latestReport == nil {
+		a.latestReport = report
+	}
+	a.reportMu.Unlock()
+	a.ready.Store(true)
+	a.broadcastReport(report)
 }
 
 // publishReport stores a report as the latest report, appends to history,
@@ -1479,8 +1516,45 @@ func (a *Analyzer) mockTelemetryEvents() []types.TelemetryEvent {
 	return events
 }
 
+func (a *Analyzer) checkDailyTokenBudget() error {
+	a.configMu.RLock()
+	budget := a.config.DailyTokenBudget
+	a.configMu.RUnlock()
+	if budget <= 0 {
+		return nil
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	a.dailyTokensMu.Lock()
+	defer a.dailyTokensMu.Unlock()
+	if a.dailyTokensDay != today {
+		a.dailyTokensDay = today
+		a.dailyTokensUsed = 0
+	}
+	if a.dailyTokensUsed >= int64(budget) {
+		return fmt.Errorf("daily LLM token budget exceeded (%d/%d)", a.dailyTokensUsed, budget)
+	}
+	return nil
+}
+
+func (a *Analyzer) recordDailyTokens(tokens int) {
+	if tokens <= 0 {
+		return
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	a.dailyTokensMu.Lock()
+	defer a.dailyTokensMu.Unlock()
+	if a.dailyTokensDay != today {
+		a.dailyTokensDay = today
+		a.dailyTokensUsed = 0
+	}
+	a.dailyTokensUsed += int64(tokens)
+}
+
 // runLLMAnalysis executes LLM analysis with the given template
 func (a *Analyzer) runLLMAnalysis(ctx context.Context, templateName string, data map[string]any) (map[string]any, error) {
+	if err := a.checkDailyTokenBudget(); err != nil {
+		return nil, err
+	}
 	tmpl, ok := a.promptTemplates[templateName]
 	if !ok {
 		return nil, fmt.Errorf("template %s not found", templateName)
@@ -1547,6 +1621,7 @@ func (a *Analyzer) runLLMAnalysis(ctx context.Context, templateName string, data
 
 	// Update token usage
 	a.llmTokensUsed.Add(float64(llmResp.Usage.TotalTokens))
+	a.recordDailyTokens(llmResp.Usage.TotalTokens)
 
 	// Parse response content
 	if len(llmResp.Choices) == 0 {
@@ -1815,12 +1890,13 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 			}
 		}
 
-		// Extract recommendations
+		// Extract recommendations (do not aggregate unverified LLM estimatedSavings
+		// into report.EstimatedSavings — only price-backed optimizer calculations
+		// should produce USD totals; see DEV-06).
 		if recs, ok := llmResponse["recommendations"].([]any); ok {
 			for i, rec := range recs {
 				if recMap, ok := rec.(map[string]any); ok {
-					savings := getFloat(recMap, "estimatedSavings", 0)
-					report.Recommendations = append(report.Recommendations, types.Recommendation{
+					recOut := types.Recommendation{
 						ID:          fmt.Sprintf("rec-%d", i),
 						Category:    getString(recMap, "category", "reliability"),
 						Title:       getString(recMap, "title", "Recommendation"),
@@ -1831,13 +1907,9 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 						Impact: types.RecommendationImpact{
 							Effort:    getString(recMap, "effort", "medium"),
 							RiskLevel: getString(recMap, "risk", "low"),
-							CostSavings: &types.CostSavings{
-								Monthly:  savings,
-								Currency: "USD",
-							},
 						},
-					})
-					report.EstimatedSavings += savings
+					}
+					report.Recommendations = append(report.Recommendations, recOut)
 				}
 			}
 		}
@@ -1851,10 +1923,42 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 	// previously left at its zero value in live mode, so the dashboard
 	// always showed totalNamespaces:0 even with a populated report.
 	report.Summary.TotalNamespaces = len(report.Summary.Namespaces)
-	report.Summary.HealthyPods = report.Summary.TotalPods - len(report.TopIssues)
-	if report.Summary.HealthyPods < 0 {
-		report.Summary.HealthyPods = 0
+	// Compute HealthyPods from observed pod health scanner data when available,
+	// falling back to counting distinct pods with warning events rather than
+	// subtracting len(report.TopIssues) (LLM findings != unhealthy pods).
+	unhealthyPods := 0
+	var phReport *PodHealthReport
+	if a.podHealthScanner != nil {
+		a.podHealthScanner.mu.RLock()
+		phReport = a.podHealthScanner.report
+		a.podHealthScanner.mu.RUnlock()
 	}
+	if phReport != nil && phReport.TotalPods > 0 {
+		report.Summary.HealthyPods = phReport.HealthyPods
+		if report.Summary.HealthyPods > report.Summary.TotalPods {
+			report.Summary.HealthyPods = report.Summary.TotalPods
+		}
+		if report.Summary.HealthyPods < 0 {
+			report.Summary.HealthyPods = 0
+		}
+		unhealthyPods = report.Summary.TotalPods - report.Summary.HealthyPods
+	} else {
+		warnPods := make(map[string]struct{})
+		for _, evt := range events {
+			if evt.Type == "Warning" && evt.InvolvedObject.Kind == "Pod" {
+				key := evt.InvolvedObject.Namespace + "/" + evt.InvolvedObject.Name
+				if _, ok := latestPods[key]; ok {
+					warnPods[key] = struct{}{}
+				}
+			}
+		}
+		unhealthyPods = len(warnPods)
+		report.Summary.HealthyPods = report.Summary.TotalPods - unhealthyPods
+		if report.Summary.HealthyPods < 0 {
+			report.Summary.HealthyPods = 0
+		}
+	}
+	report.Summary.UnhealthyPods = unhealthyPods
 
 	return report
 }
@@ -2782,6 +2886,14 @@ func (a *Analyzer) handleTriggerAnalysis(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if a.analysisRunning.Load() {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(map[string]string{
+			"status": "analysis already running",
+		})
+		return
+	}
 
 	go a.runAnalysis(context.Background())
 
@@ -3110,7 +3222,26 @@ func (a *Analyzer) Stop() {
 	a.wg.Wait()
 }
 
+func runHealthcheck(port int) int {
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/healthz", port))
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return 0
+	}
+	return 1
+}
+
 func main() {
+	healthcheck := flag.Bool("healthcheck", false, "probe local /healthz endpoint and exit")
+	flag.Parse()
+	if *healthcheck {
+		os.Exit(runHealthcheck(getEnvIntOrDefault("API_PORT", 8080)))
+	}
+
 	// Configure logging
 	logger.InitWithService(os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"), "hetu-analyzer")
 
@@ -3146,6 +3277,7 @@ func main() {
 		APIPort:          getEnvIntOrDefault("API_PORT", ucfg.Server.APIPort),
 		MaxTokens:        getEnvIntOrDefault("LLM_MAX_TOKENS", ucfg.LLM.MaxTokens),
 		Temperature:      getEnvFloatOrDefault("LLM_TEMPERATURE", ucfg.LLM.Temperature),
+		DailyTokenBudget: getEnvIntOrDefault("LLM_DAILY_TOKEN_BUDGET", ucfg.LLM.DailyTokenBudget),
 	}
 
 	// Validate LLM configuration — local OpenAI-compatible servers (Ollama/llama.cpp/vLLM)
@@ -3445,6 +3577,11 @@ func main() {
 				analyzer.pgPersister.RecordAudit(context.Background(), actor, action, resource, details)
 			}
 		}
+	}
+
+	// Start durable NATS JetStream consumers when NATS is enabled (SRE-02).
+	if ucfg.Bus.NATS.Enabled {
+		go analyzer.startNATSConsumers(ctx, ucfg.Bus.NATS)
 	}
 
 	// Start analyzer

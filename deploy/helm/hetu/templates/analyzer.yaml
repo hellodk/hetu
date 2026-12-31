@@ -70,6 +70,29 @@ spec:
             - name: PROMETHEUS_URL
               value: {{ .Values.analyzer.prometheusUrl | quote }}
             {{- end }}
+            - name: EXEC_ENABLED
+              value: {{ .Values.exec.enabled | quote }}
+            - name: WRITE_ACTIONS_ENABLED
+              value: {{ .Values.writeActions.enabled | quote }}
+            {{- if .Values.auth.devMode }}
+            - name: HETU_AUTH_DISABLED
+              value: "true"
+            {{- end }}
+            {{- if .Values.auth.apiTokenSecret.name }}
+            - name: HETU_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.apiTokenSecret.name | quote }}
+                  key: {{ .Values.auth.apiTokenSecret.key | quote }}
+            {{- end }}
+            {{- if .Values.auth.oidc.issuerUrl }}
+            - name: OIDC_ISSUER_URL
+              value: {{ .Values.auth.oidc.issuerUrl | quote }}
+            {{- end }}
+            {{- if .Values.auth.oidc.audience }}
+            - name: OIDC_AUDIENCE
+              value: {{ .Values.auth.oidc.audience | quote }}
+            {{- end }}
             {{- with .Values.analyzer.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

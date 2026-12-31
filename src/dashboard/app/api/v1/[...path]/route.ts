@@ -55,6 +55,8 @@ async function proxy(request: NextRequest, pathSegments: string[]) {
       'Content-Type': request.headers.get('content-type') || 'application/json',
       'X-Request-ID': requestId,
     }
+    const authHeader = request.headers.get('authorization')
+    if (authHeader) forwardHeaders['Authorization'] = authHeader
     const setupToken = request.headers.get('x-setup-token')
     if (setupToken) forwardHeaders['X-Setup-Token'] = setupToken
     const opts: RequestInit = {

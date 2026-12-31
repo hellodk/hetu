@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -89,6 +90,7 @@ func (cw *CloudWatchSource) pollLogGroup(ctx context.Context, logGroup string) {
 	cw.mu.Unlock()
 
 	lbName := inferLBName(logGroup)
+	lbType := inferLBType(logGroup)
 
 	var totalParsed int
 	var maxTS int64
@@ -118,11 +120,17 @@ func (cw *CloudWatchSource) pollLogGroup(ctx context.Context, logGroup string) {
 				maxTS = ts
 			}
 
-			req, err := ParseALBLine(msg, lbName, cw.clusterID)
+			var req *LBRequest
+			var err error
+			if lbType == "nlb" {
+				req, err = ParseNLBLine(msg, lbName, cw.clusterID)
+			} else {
+				req, err = ParseALBLine(msg, lbName, cw.clusterID)
+			}
 			if err != nil || req == nil {
 				continue
 			}
-			req.LBType = "alb"
+			req.LBType = lbType
 			totalParsed++
 			cw.publish(*req)
 		}
@@ -142,6 +150,15 @@ func (cw *CloudWatchSource) pollLogGroup(ctx context.Context, logGroup string) {
 			Int("parsed", totalParsed).
 			Msg("lblogs: CloudWatch poll complete")
 	}
+}
+
+// inferLBType determines whether a CloudWatch log group carries ALB or NLB logs.
+func inferLBType(logGroup string) string {
+	lower := strings.ToLower(logGroup)
+	if strings.Contains(lower, "/net/") || strings.Contains(lower, "nlb") {
+		return "nlb"
+	}
+	return "alb"
 }
 
 // inferLBName extracts a short LB name from a CloudWatch log group path.

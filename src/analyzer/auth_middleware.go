@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -17,6 +18,38 @@ import (
 
 	"github.com/rs/zerolog/log"
 )
+
+type authContextKey string
+
+const authUserContextKey authContextKey = "hetu.auth.user"
+
+// authUserFromContext returns the authenticated principal name stored by
+// apiAuthMiddleware, or "anonymous" when running in explicit dev mode.
+func authUserFromContext(ctx context.Context) string {
+	if u, ok := ctx.Value(authUserContextKey).(string); ok && u != "" {
+		return u
+	}
+	return "anonymous"
+}
+
+func audContains(raw json.RawMessage, expected string) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	var single string
+	if err := json.Unmarshal(raw, &single); err == nil {
+		return single == expected
+	}
+	var many []string
+	if err := json.Unmarshal(raw, &many); err == nil {
+		for _, a := range many {
+			if a == expected {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 type oidcVerifier struct {
 	issuer   string
@@ -129,19 +162,34 @@ func (v *oidcVerifier) verifyRS256(token string) (string, error) {
 		return "", err
 	}
 	var claims struct {
-		Iss               string `json:"iss"`
-		Exp               int64  `json:"exp"`
-		Sub               string `json:"sub"`
-		PreferredUsername string `json:"preferred_username"`
+		Iss               string          `json:"iss"`
+		Aud               json.RawMessage `json:"aud"`
+		Exp               int64           `json:"exp"`
+		Nbf               int64           `json:"nbf"`
+		Sub               string          `json:"sub"`
+		PreferredUsername string          `json:"preferred_username"`
 	}
 	if err := json.Unmarshal(payBytes, &claims); err != nil {
 		return "", err
 	}
-	if claims.Exp > 0 && time.Now().Unix() > claims.Exp {
+	now := time.Now().Unix()
+	if claims.Exp <= 0 {
+		return "", fmt.Errorf("JWT missing exp claim")
+	}
+	if now > claims.Exp {
 		return "", fmt.Errorf("JWT expired")
 	}
-	if claims.Iss != "" && strings.TrimRight(claims.Iss, "/") != v.issuer {
+	if claims.Nbf > 0 && now < claims.Nbf {
+		return "", fmt.Errorf("JWT not yet valid")
+	}
+	if claims.Iss == "" {
+		return "", fmt.Errorf("JWT missing iss claim")
+	}
+	if strings.TrimRight(claims.Iss, "/") != v.issuer {
 		return "", fmt.Errorf("JWT issuer mismatch")
+	}
+	if v.audience != "" && !audContains(claims.Aud, v.audience) {
+		return "", fmt.Errorf("JWT audience mismatch")
 	}
 	if claims.PreferredUsername != "" {
 		return claims.PreferredUsername, nil
@@ -151,20 +199,38 @@ func (v *oidcVerifier) verifyRS256(token string) (string, error) {
 
 // apiAuthMiddleware enforces Bearer authentication via HETU_API_TOKEN and/or
 // Keycloak OIDC JWT verification (OIDC_ISSUER_URL, e.g. http://keycloak.local:5080/realms/hetu).
+// Fails closed unless HETU_AUTH_DISABLED=true or HETU_DEV_MODE=true is set explicitly.
 func apiAuthMiddleware(next http.Handler) http.Handler {
 	token := strings.TrimSpace(os.Getenv("HETU_API_TOKEN"))
 	issuer := strings.TrimSpace(os.Getenv("OIDC_ISSUER_URL"))
 	audience := strings.TrimSpace(os.Getenv("OIDC_AUDIENCE"))
+	devBypass := strings.EqualFold(strings.TrimSpace(os.Getenv("HETU_AUTH_DISABLED")), "true") ||
+		strings.EqualFold(strings.TrimSpace(os.Getenv("HETU_DEV_MODE")), "true")
 
 	if token == "" && issuer == "" {
-		log.Warn().Msg("SECURITY: neither HETU_API_TOKEN nor OIDC_ISSUER_URL is set — /api/v1/* endpoints are unauthenticated (set one outside localhost/VPN)")
-		return next
+		if devBypass {
+			log.Warn().Msg("SECURITY: HETU_AUTH_DISABLED/HETU_DEV_MODE enabled — /api/v1/* endpoints are unauthenticated (local dev only)")
+			return next
+		}
+		log.Error().Msg("SECURITY: neither HETU_API_TOKEN nor OIDC_ISSUER_URL is set — failing closed for /api/v1/* (set HETU_AUTH_DISABLED=true only for local dev)")
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.Path
+			if r.Method == http.MethodOptions ||
+				!strings.HasPrefix(p, "/api/v1/") ||
+				strings.HasPrefix(p, "/api/v1/setup/") {
+				next.ServeHTTP(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":{"code":"auth_not_configured","message":"authentication is not configured; set HETU_API_TOKEN or OIDC_ISSUER_URL (or HETU_AUTH_DISABLED=true for local dev)"}}`))
+		})
 	}
 
 	var oidc *oidcVerifier
 	if issuer != "" {
 		oidc = newOIDCVerifier(issuer, audience)
-		log.Info().Str("issuer", issuer).Msg("Keycloak / OIDC JWT authentication enabled")
+		log.Info().Str("issuer", issuer).Str("audience", audience).Msg("Keycloak / OIDC JWT authentication enabled")
 	}
 	if token != "" {
 		log.Info().Msg("API Bearer token authentication enabled (HETU_API_TOKEN)")
@@ -175,7 +241,6 @@ func apiAuthMiddleware(next http.Handler) http.Handler {
 		p := r.URL.Path
 		if r.Method == http.MethodOptions ||
 			!strings.HasPrefix(p, "/api/v1/") ||
-			p == "/api/v1/health" ||
 			strings.HasPrefix(p, "/api/v1/setup/") {
 			next.ServeHTTP(w, r)
 			return
@@ -191,12 +256,14 @@ func apiAuthMiddleware(next http.Handler) http.Handler {
 		raw := strings.TrimPrefix(auth, "Bearer ")
 
 		if token != "" && subtle.ConstantTimeCompare([]byte(raw), expected) == 1 {
-			next.ServeHTTP(w, r)
+			ctx := context.WithValue(r.Context(), authUserContextKey, "api-token")
+			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}
 		if oidc != nil {
-			if _, err := oidc.verifyRS256(raw); err == nil {
-				next.ServeHTTP(w, r)
+			if user, err := oidc.verifyRS256(raw); err == nil {
+				ctx := context.WithValue(r.Context(), authUserContextKey, user)
+				next.ServeHTTP(w, r.WithContext(ctx))
 				return
 			}
 		}

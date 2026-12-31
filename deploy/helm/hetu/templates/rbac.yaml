@@ -6,6 +6,15 @@ metadata:
   labels:
     {{- include "hetu.labels" . | nindent 4 }}
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hetu-collector
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "hetu.labels" . | nindent 4 }}
+    app.kubernetes.io/component: collector
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -17,9 +26,10 @@ rules:
   - apiGroups: [""]
     resources: ["configmaps"]
     resourceNames: ["hetu-runtime"]
-    # "create" covers bootstrap if the ConfigMap is ever deleted; the chart
-    # renders the shell (no data key), the analyzer owns runtime.yaml content.
-    verbs: ["get", "create", "update", "patch"]
+    # The chart renders the hetu-runtime ConfigMap; the analyzer owns its
+    # runtime.yaml content. NOTE: "create" is deliberately absent —
+    # resourceNames can never authorize a create request.
+    verbs: ["get", "update", "patch"]
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: ["hetu-llm-apikey"]
@@ -53,7 +63,8 @@ metadata:
   labels:
     {{- include "hetu.labels" . | nindent 4 }}
 rules:
-  # Core resources — read only
+  # Core resources — read only (secrets intentionally excluded; reference
+  # analysis inspects Pod specs rather than listing Secret payloads).
   - apiGroups: [""]
     resources:
       - pods
@@ -72,11 +83,6 @@ rules:
       - limitranges
       - replicationcontrollers
     verbs: ["get", "list", "watch"]
-  # Secrets — metadata only
-  - apiGroups: [""]
-    resources:
-      - secrets
-    verbs: ["list"]
   # Workload resources
   - apiGroups: ["apps"]
     resources:
@@ -182,6 +188,13 @@ rules:
     resources:
       - priorityclasses
     verbs: ["get", "list", "watch"]
+  # Trivy Operator vulnerability reports (optional CRD; read-only)
+  - apiGroups: ["aquasecurity.github.io"]
+    resources:
+      - vulnerabilityreports
+      - clustervulnerabilityreports
+      - configauditreports
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -196,6 +209,9 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: hetu
+    namespace: {{ .Release.Namespace }}
+  - kind: ServiceAccount
+    name: hetu-collector
     namespace: {{ .Release.Namespace }}
 ---
 {{- if .Values.writeActions.enabled }}

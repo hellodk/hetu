@@ -339,7 +339,13 @@ type ErrorAggregator struct {
 	// Phase 2.2: near-duplicate config + cached scanner state.
 	// Defaults to off; ConfigureNearDup enables.
 	nearDup *nearDupConfig
+
+	// seenSources deduplicates repeated ingestion of the same source event
+	// (e.g. collector ring-buffer Warning events re-read each analysis cycle).
+	seenSources map[string]time.Time
 }
+
+const maxSeenSources = 50000
 
 // NewErrorAggregator creates a new in-memory error aggregator.
 func NewErrorAggregator() *ErrorAggregator {
@@ -348,6 +354,7 @@ func NewErrorAggregator() *ErrorAggregator {
 		occurrences:   make(map[string][]ErrorOccurrence),
 		lastTriggered: make(map[string]time.Time),
 		spikeState:    make(map[string]spikeEntry),
+		seenSources:   make(map[string]time.Time),
 		nextID:        1,
 		maxOccur:      50,
 	}
@@ -590,6 +597,7 @@ type IngestEvent struct {
 	StatusCode  int       `json:"statusCode,omitempty"`
 	Reason      string    `json:"reason"`
 	Fingerprint string    `json:"fingerprint"`
+	SourceID    string    `json:"sourceId,omitempty"`
 	Raw         string    `json:"raw"`
 }
 
@@ -597,6 +605,28 @@ type IngestEvent struct {
 func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 	ea.mu.Lock()
 	defer ea.mu.Unlock()
+
+	if evt.SourceID != "" {
+		if ea.seenSources == nil {
+			ea.seenSources = make(map[string]time.Time)
+		}
+		if _, dup := ea.seenSources[evt.SourceID]; dup {
+			return
+		}
+		if len(ea.seenSources) >= maxSeenSources {
+			// Evict oldest half to keep memory bounded without losing recent IDs.
+			cutoff := time.Now().Add(-24 * time.Hour)
+			for id, seen := range ea.seenSources {
+				if seen.Before(cutoff) {
+					delete(ea.seenSources, id)
+				}
+			}
+			if len(ea.seenSources) >= maxSeenSources {
+				clear(ea.seenSources)
+			}
+		}
+		ea.seenSources[evt.SourceID] = time.Now()
+	}
 
 	if ea.mIngest != nil {
 		ea.mIngest.Inc()

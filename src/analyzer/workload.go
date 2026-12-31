@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -206,6 +207,17 @@ func (h *WorkloadHandler) listResources(w http.ResponseWriter, r *http.Request, 
 	if fs := r.URL.Query().Get("fieldSelector"); fs != "" {
 		opts.FieldSelector = fs
 	}
+	if limStr := r.URL.Query().Get("limit"); limStr != "" {
+		if lim, err := strconv.ParseInt(limStr, 10, 64); err == nil && lim > 0 {
+			if lim > 1000 {
+				lim = 1000
+			}
+			opts.Limit = lim
+		}
+	}
+	if cont := r.URL.Query().Get("continue"); cont != "" {
+		opts.Continue = cont
+	}
 
 	var list *unstructured.UnstructuredList
 	var err error
@@ -238,12 +250,16 @@ func (h *WorkloadHandler) listResources(w http.ResponseWriter, r *http.Request, 
 		rows = append(rows, summarize(item))
 	}
 
-	writeJSON(w, map[string]any{
+	resp := map[string]any{
 		"kind":       gvr.Resource,
 		"namespace":  ns,
 		"totalCount": len(rows),
 		"items":      rows,
-	})
+	}
+	if cont := list.GetContinue(); cont != "" {
+		resp["continue"] = cont
+	}
+	writeJSON(w, resp)
 }
 
 // --- Detail ------------------------------------------------------------------

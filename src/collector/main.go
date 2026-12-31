@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -78,6 +80,7 @@ type Collector struct {
 	metricsCollected  prometheus.Counter
 	collectionErrors  prometheus.Counter
 	bufferUtilization prometheus.Gauge
+	bufferDropped     prometheus.GaugeFunc
 }
 
 // RingBuffer is a thread-safe generic circular buffer for telemetry data
@@ -88,6 +91,7 @@ type RingBuffer[T any] struct {
 	tail     int
 	size     int
 	capacity int
+	dropped  uint64
 }
 
 // NewRingBuffer creates a new ring buffer
@@ -110,7 +114,15 @@ func (rb *RingBuffer[T]) Push(item T) {
 		rb.size++
 	} else {
 		rb.head = (rb.head + 1) % rb.capacity
+		rb.dropped++
 	}
+}
+
+// Dropped returns the total number of oldest items overwritten due to capacity.
+func (rb *RingBuffer[T]) Dropped() uint64 {
+	rb.mu.RLock()
+	defer rb.mu.RUnlock()
+	return rb.dropped
 }
 
 // GetAll returns all items in the buffer
@@ -201,11 +213,19 @@ func (c *Collector) initMetrics() {
 		Help: "Current buffer utilization ratio",
 	})
 
+	c.bufferDropped = prometheus.NewGaugeFunc(prometheus.GaugeOpts{
+		Name: "cluster_intel_buffer_dropped_total",
+		Help: "Total number of oldest telemetry entries overwritten in bounded ring buffers",
+	}, func() float64 {
+		return float64(c.eventBuffer.Dropped() + c.metricsBuffer.Dropped())
+	})
+
 	c.registry.MustRegister(
 		c.eventsCollected,
 		c.metricsCollected,
 		c.collectionErrors,
 		c.bufferUtilization,
+		c.bufferDropped,
 	)
 }
 
@@ -668,7 +688,7 @@ func (c *Collector) serveHealth() {
 
 	c.healthServer = &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", c.config.BindAddress, c.config.HealthPort),
-		Handler:           logger.RequestLogger(mux),
+		Handler:           collectorAuthMiddleware(logger.RequestLogger(mux)),
 		ReadHeaderTimeout: 30 * time.Second,
 	}
 
@@ -697,7 +717,52 @@ func (c *Collector) Stop() {
 	c.wg.Wait()
 }
 
+func collectorAuthMiddleware(next http.Handler) http.Handler {
+	token := strings.TrimSpace(coalesce(os.Getenv("COLLECTOR_API_TOKEN"), os.Getenv("HETU_API_TOKEN")))
+	if token == "" {
+		log.Warn().Msg("SECURITY: neither COLLECTOR_API_TOKEN nor HETU_API_TOKEN is set — collector /api/v1/* endpoints rely on NetworkPolicy")
+		return next
+	}
+	expected := []byte(token)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		auth := r.Header.Get("Authorization")
+		if !strings.HasPrefix(auth, "Bearer ") {
+			http.Error(w, `{"error":{"code":"unauthorized","message":"missing Bearer token"}}`, http.StatusUnauthorized)
+			return
+		}
+		raw := strings.TrimPrefix(auth, "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(raw), expected) != 1 {
+			http.Error(w, `{"error":{"code":"unauthorized","message":"invalid Bearer token"}}`, http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func runHealthcheck(port int) int {
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/healthz", port))
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return 0
+	}
+	return 1
+}
+
 func main() {
+	healthcheck := flag.Bool("healthcheck", false, "probe local /healthz endpoint and exit")
+	flag.Parse()
+	if *healthcheck {
+		os.Exit(runHealthcheck(getEnvIntOrDefault("HEALTH_PORT", 8080)))
+	}
+
 	logger.InitWithService(os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"), "hetu-collector")
 
 	// v7: Try loading unified config file (CI_CONFIG env or /etc/hetu/config.yaml).
@@ -718,7 +783,7 @@ func main() {
 		MetricsScrapeInterval: getDurationOrDefault("METRICS_SCRAPE_INTERVAL", 30*time.Second),
 		BufferSize:            getEnvIntOrDefault("BUFFER_SIZE", 10000),
 		NATSEndpoint:          coalesce(getEnvOrDefault("NATS_ENDPOINT", ""), ucfg.Bus.NATS.URL, "nats://nats:4222"),
-		PrometheusEndpoint:    getEnvOrDefault("PROMETHEUS_ENDPOINT", "http://prometheus:9090"),
+		PrometheusEndpoint:    coalesce(getEnvOrDefault("PROMETHEUS_ENDPOINT", ""), getEnvOrDefault("CI_COLLECTOR_PROMETHEUS_URL", ""), "http://prometheus:9090"),
 
 		PodlogsEnabled:  getEnvBool("ENABLE_PODLOGS"),
 		WatchNamespaces: getEnvOrDefault("WATCH_NAMESPACES", ""),
