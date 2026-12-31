@@ -10,15 +10,19 @@ import {
 } from 'lucide-react'
 import { getApiUrl } from '@/lib/api'
 
-type ThemeChoice = 'graphite' | 'calm-signal' | 'aurora' | 'prism' | 'auto' | 'md-dark' | 'md-light'
-const THEME_VALUES: readonly ThemeChoice[] = ['graphite', 'calm-signal', 'aurora', 'prism', 'auto', 'md-dark', 'md-light'] as const
+type ThemeChoice = 'graphite' | 'calm-signal' | 'auto'
+const THEME_VALUES: readonly ThemeChoice[] = ['graphite', 'calm-signal', 'auto'] as const
 const LEGACY_MIGRATION: Record<string, ThemeChoice> = {
-  light:  'graphite',
-  dark:   'calm-signal',
-  system: 'auto',
+  light:      'graphite',
+  prism:      'graphite',
+  'md-light': 'graphite',
+  dark:       'calm-signal',
+  aurora:     'calm-signal',
+  'md-dark':  'calm-signal',
+  system:     'auto',
 }
 
-function resolveTheme(choice: ThemeChoice): 'graphite' | 'calm-signal' | 'aurora' | 'prism' | 'md-dark' | 'md-light' {
+function resolveTheme(choice: ThemeChoice): 'graphite' | 'calm-signal' {
   if (choice !== 'auto') return choice
   const prefersDark = typeof window !== 'undefined'
     && window.matchMedia?.('(prefers-color-scheme: dark)').matches
@@ -132,7 +136,7 @@ export function Navigation() {
   useEffect(() => {
     const resolved = resolveTheme(theme)
     document.documentElement.setAttribute('data-theme', resolved)
-    document.documentElement.classList.toggle('dark', !['graphite', 'prism', 'md-light'].includes(resolved))
+    document.documentElement.classList.toggle('dark', resolved !== 'graphite')
   }, [theme])
 
   // Sync theme when another browser tab writes to localStorage

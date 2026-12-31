@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk, JetBrains_Mono, Roboto } from 'next/font/google'
+import { Inter, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { Navigation } from '@/components/Navigation'
 import { GlobalSearch } from '@/components/GlobalSearch'
@@ -12,23 +12,7 @@ const inter = Inter({
   display: 'swap',
 })
 
-// Display — aurora
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-space-grotesk',
-  display: 'swap',
-})
-
-// MD3 themes
-const roboto = Roboto({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
-  variable: '--font-roboto',
-  display: 'swap',
-})
-
-// Tabular numbers across every theme
+// Tabular numbers across both themes
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
@@ -46,9 +30,7 @@ export const metadata: Metadata = {
 // Space-separated CSS-variable class list for <html>
 const fontVars = [
   inter.variable,
-  spaceGrotesk.variable,
   jetbrainsMono.variable,
-  roboto.variable,
 ].join(' ')
 
 export default function RootLayout({
@@ -70,15 +52,17 @@ export default function RootLayout({
               window.__HETU_API__=${inlineApiUrl};
               (function () {
                 // FOUC-safe theme init.
-                // ci_theme may be: graphite | calm-signal | aurora | prism | auto | md-dark | md-light
+                // ci_theme may be: graphite | calm-signal | auto
                 // "auto"   → dark OS prefers-dark ⇒ calm-signal, else graphite.
                 // unset    → graphite (system default).
-                // Legacy values from the old toggle (light/dark/system) get
-                // migrated: light ⇒ graphite, dark ⇒ calm-signal, system ⇒ auto.
+                // Deprecated/legacy values migrate cleanly to the 2 supported themes.
                 try {
-                  var VALID = ['graphite','calm-signal','aurora','prism','auto','md-dark','md-light'];
-                  var LIGHT = ['graphite','prism','md-light'];
-                  var LEGACY = { light: 'graphite', dark: 'calm-signal', system: 'auto' };
+                  var VALID = ['graphite','calm-signal','auto'];
+                  var LEGACY = {
+                    light: 'graphite', prism: 'graphite', 'md-light': 'graphite',
+                    dark: 'calm-signal', aurora: 'calm-signal', 'md-dark': 'calm-signal',
+                    system: 'auto',
+                  };
                   var stored = localStorage.getItem('ci_theme');
                   if (stored && LEGACY[stored]) {
                     stored = LEGACY[stored];
@@ -92,9 +76,7 @@ export default function RootLayout({
                     : stored;
 
                   document.documentElement.setAttribute('data-theme', resolved);
-                  // Tailwind dark: variants fire for dark themes (not light-palette themes).
-                  var isDark = LIGHT.indexOf(resolved) === -1;
-                  document.documentElement.classList.toggle('dark', isDark);
+                  document.documentElement.classList.toggle('dark', resolved !== 'graphite');
                 } catch (e) {
                   // SSR / privacy mode — keep the data-theme='graphite' default.
                 }
