@@ -3579,6 +3579,11 @@ func main() {
 		}
 	}
 
+	// Start durable NATS JetStream consumers when NATS is enabled (SRE-02).
+	if ucfg.Bus.NATS.Enabled {
+		go analyzer.startNATSConsumers(ctx, ucfg.Bus.NATS)
+	}
+
 	// Start analyzer
 	if err := analyzer.Start(ctx); err != nil {
 		log.Fatal().Err(err).Msg("Failed to start analyzer")

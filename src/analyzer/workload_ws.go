@@ -224,6 +224,10 @@ func (h *WorkloadHandler) handlePodExec(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, fmt.Sprintf("namespace %q is protected", ns), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), ns) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", ns), http.StatusForbidden)
+		return
+	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -330,6 +334,10 @@ func (h *WorkloadHandler) handleScale(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
+		return
+	}
 
 	ctx := r.Context()
 	kind := strings.ToLower(strings.TrimSpace(req.Kind))
@@ -385,6 +393,10 @@ func (h *WorkloadHandler) handleRestart(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
+		return
+	}
 
 	ctx := r.Context()
 	deploy, err := h.clientset.AppsV1().Deployments(req.Namespace).Get(ctx, req.Name, metav1.GetOptions{})
@@ -421,6 +433,10 @@ func (h *WorkloadHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("namespace %q is protected", req.Namespace), http.StatusForbidden)
 		return
 	}
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), req.Namespace) {
+		http.Error(w, fmt.Sprintf("forbidden: not authorized for namespace %q", req.Namespace), http.StatusForbidden)
+		return
+	}
 
 	ctx := r.Context()
 	gvr := gvrFromAction(req)
@@ -443,6 +459,33 @@ func (h *WorkloadHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 // --- Helpers -----------------------------------------------------------------
+
+// isNamespaceAuthorized enforces optional application-level authorization on
+// mutating and exec operations (SEC-07).
+//   - AUTH_ADMIN_USERS: comma-separated principals allowed on all namespaces.
+//   - AUTH_ALLOWED_NAMESPACES: comma-separated namespaces non-admin principals
+//     may act on. Empty means unrestricted (backwards compatible default).
+func isNamespaceAuthorized(user, ns string) bool {
+	admins := strings.TrimSpace(os.Getenv("AUTH_ADMIN_USERS"))
+	allowedNS := strings.TrimSpace(os.Getenv("AUTH_ALLOWED_NAMESPACES"))
+	if admins == "" && allowedNS == "" {
+		return true
+	}
+	for _, raw := range strings.Split(admins, ",") {
+		if a := strings.TrimSpace(raw); a != "" && strings.EqualFold(a, user) {
+			return true
+		}
+	}
+	if allowedNS == "" {
+		return false
+	}
+	for _, raw := range strings.Split(allowedNS, ",") {
+		if candidate := strings.TrimSpace(raw); candidate != "" && candidate == ns {
+			return true
+		}
+	}
+	return false
+}
 
 func (h *WorkloadHandler) isProtected(ns string) bool {
 	for _, p := range h.protectedNS {

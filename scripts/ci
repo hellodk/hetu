@@ -517,6 +517,17 @@ cmd_test_lint() {
         failed=true
     fi
 
+    if [[ -d src/dashboard/node_modules ]]; then
+        info "ESLint (dashboard)..."
+        if run bash -c "cd src/dashboard && pnpm lint"; then
+            success "ESLint passed"
+        else
+            failed=true
+        fi
+    else
+        warn "src/dashboard/node_modules missing; ESLint skipped"
+    fi
+
     if [[ "$failed" == true ]]; then
         error "Some checks failed"
         return 1

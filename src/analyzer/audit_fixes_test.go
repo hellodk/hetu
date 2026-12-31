@@ -261,3 +261,23 @@ func TestAnalyzer_DailyTokenBudget(t *testing.T) {
 		t.Fatal("expected budget check to fail once daily limit is reached")
 	}
 }
+
+func TestIsNamespaceAuthorized(t *testing.T) {
+	t.Setenv("AUTH_ADMIN_USERS", "")
+	t.Setenv("AUTH_ALLOWED_NAMESPACES", "")
+	if !isNamespaceAuthorized("anyone", "default") {
+		t.Fatal("expected allow-all when RBAC env vars are unset")
+	}
+
+	t.Setenv("AUTH_ADMIN_USERS", "alice")
+	t.Setenv("AUTH_ALLOWED_NAMESPACES", "dev,staging")
+	if !isNamespaceAuthorized("alice", "production") {
+		t.Fatal("expected admin alice to be authorized in production")
+	}
+	if !isNamespaceAuthorized("bob", "staging") {
+		t.Fatal("expected bob to be authorized in staging")
+	}
+	if isNamespaceAuthorized("bob", "production") {
+		t.Fatal("expected bob to be denied in production")
+	}
+}

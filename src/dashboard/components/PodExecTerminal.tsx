@@ -25,12 +25,14 @@ export function PodExecTerminal({ namespace, podName, containers }: Props) {
     const { Terminal } = await import('@xterm/xterm')
     const { FitAddon } = await import('@xterm/addon-fit')
 
-    // Load xterm CSS via link element (dynamic CSS import not supported in Next.js)
+    // Load xterm CSS respecting the configured Next.js basePath (UX-07)
     if (!document.querySelector('link[href*="xterm.css"]')) {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
       const link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.href = '/_next/static/css/xterm.css'
-      // Inline the critical xterm styles as fallback
+      link.href = `${basePath}/_next/static/css/xterm.css`
+      document.head.appendChild(link)
+      // Inline critical xterm layout styles as fallback when stylesheet is absent
       const style = document.createElement('style')
       style.textContent = `.xterm { position: relative; user-select: none; } .xterm-viewport { overflow-y: scroll; }`
       document.head.appendChild(style)
