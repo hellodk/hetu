@@ -168,20 +168,8 @@ func (p *PGPersister) LoadJSON(ctx context.Context, key string, dest any) (bool,
 }
 
 func (p *PGPersister) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/v1/storage/status", func(w http.ResponseWriter, _ *http.Request) {
-		if p == nil {
-			writeJSON(w, map[string]any{"backend": "memory", "connected": false})
-			return
-		}
-		p.mu.RLock()
-		ok, at := p.lastOK, p.lastAt
-		p.mu.RUnlock()
-		writeJSON(w, map[string]any{
-			"backend":    "postgres",
-			"connected":  ok,
-			"lastSyncAt": at,
-		})
-	})
+	// GET /api/v1/storage/status is registered once by Analyzer.serveAPI
+	// (handleStorageStatus) so both Postgres and ClickHouse status are reported.
 
 	mux.HandleFunc("GET /api/v1/audit", func(w http.ResponseWriter, r *http.Request) {
 		if p == nil || p.db == nil {

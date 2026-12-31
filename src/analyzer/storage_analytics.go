@@ -299,9 +299,23 @@ func (a *Analyzer) handleStorageStatus(w http.ResponseWriter, r *http.Request) {
 		a.chAnalytics.mu.RUnlock()
 	}
 
+	pgBackend := "memory"
+	var pgOK bool
+	var pgLastAt time.Time
+	if a.pgPersister != nil {
+		pgBackend = "postgres"
+		a.pgPersister.mu.RLock()
+		pgOK, pgLastAt = a.pgPersister.lastOK, a.pgPersister.lastAt
+		a.pgPersister.mu.RUnlock()
+	}
+
 	writeJSON(w, map[string]any{
+		"backend":    pgBackend,
+		"connected":  pgOK,
+		"lastSyncAt": pgLastAt,
 		"postgres": map[string]any{
 			"connected": a.pgPersister != nil,
+			"healthy":   pgOK,
 			"required":  os.Getenv("POSTGRES_REQUIRED") == "true",
 		},
 		"clickhouse": map[string]any{

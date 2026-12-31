@@ -76,6 +76,7 @@ services:
       - HETU_API_TOKEN=${HETU_API_TOKEN:-}
       - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:-}
       - OIDC_AUDIENCE=${OIDC_AUDIENCE:-}
+      - HETU_AUTH_DISABLED=${HETU_AUTH_DISABLED:-}
       # AWS read-only correlation & FinOps (activate on EKS/IRSA or with AWS_ROLE_ARN)
       - AWS_CORRELATION_ENABLED=${AWS_CORRELATION_ENABLED:-false}
       - AWS_REGION=${AWS_REGION:-us-east-1}
