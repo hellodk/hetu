@@ -119,8 +119,8 @@ type EvidenceBlackboard struct {
 	entries []EvidenceEntry
 }
 
-// Add appends a new evidence record and returns its assigned ID (e.g. "EV-1").
-func (b *EvidenceBlackboard) Add(source, ref, snippet string) EvidenceEntry {
+// Add appends a new evidence record with an auto-assigned ID (e.g. "EV-1").
+func (b *EvidenceBlackboard) Add(source, ref, snippet string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if len(snippet) > agentMaxSnippetBytes {
@@ -134,7 +134,6 @@ func (b *EvidenceBlackboard) Add(source, ref, snippet string) EvidenceEntry {
 		Timestamp: time.Now().UTC(),
 	}
 	b.entries = append(b.entries, entry)
-	return entry
 }
 
 // Entries returns a copy of all collected evidence entries.
