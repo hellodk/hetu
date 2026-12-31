@@ -343,6 +343,10 @@ type ErrorAggregator struct {
 	// seenSources deduplicates repeated ingestion of the same source event
 	// (e.g. collector ring-buffer Warning events re-read each analysis cycle).
 	seenSources map[string]time.Time
+
+	// onIngest is an optional non-blocking hook called outside ea.mu after a
+	// non-duplicate event is ingested (e.g., async ClickHouse writer).
+	onIngest func(evt IngestEvent)
 }
 
 const maxSeenSources = 50000
@@ -601,16 +605,24 @@ type IngestEvent struct {
 	Raw         string    `json:"raw"`
 }
 
+// AttachIngestHook registers an optional callback invoked outside the lock
+// for every non-duplicate event accepted by Ingest.
+func (ea *ErrorAggregator) AttachIngestHook(fn func(evt IngestEvent)) {
+	ea.mu.Lock()
+	ea.onIngest = fn
+	ea.mu.Unlock()
+}
+
 // Ingest processes a parsed log event and upserts into the appropriate group.
 func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 	ea.mu.Lock()
-	defer ea.mu.Unlock()
 
 	if evt.SourceID != "" {
 		if ea.seenSources == nil {
 			ea.seenSources = make(map[string]time.Time)
 		}
 		if _, dup := ea.seenSources[evt.SourceID]; dup {
+			ea.mu.Unlock()
 			return
 		}
 		if len(ea.seenSources) >= maxSeenSources {
@@ -627,6 +639,12 @@ func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 		}
 		ea.seenSources[evt.SourceID] = time.Now()
 	}
+
+	hook := ea.onIngest
+	if hook != nil {
+		defer hook(evt)
+	}
+	defer ea.mu.Unlock()
 
 	if ea.mIngest != nil {
 		ea.mIngest.Inc()

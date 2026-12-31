@@ -1322,6 +1322,11 @@ func main() {
 	// Optional PostgreSQL persistence across restarts and Hetu updates.
 	analyzer.pgPersister = OpenPGPersisterFromEnv(ctx)
 	analyzer.chAnalytics = OpenClickHouseAnalyticsFromEnv(ctx)
+	if analyzer.chAnalytics != nil && analyzer.errorAggregator != nil {
+		analyzer.errorAggregator.AttachIngestHook(
+			analyzer.chAnalytics.StartErrorIngestSink(ctx, config.ClusterID, 512),
+		)
+	}
 	analyzer.awsNetwork = NewAWSNetworkAnalyzer(5000)
 	analyzer.multiCluster = NewMultiClusterRegistry(maxRegisteredClusters)
 	if analyzer.pgPersister != nil {

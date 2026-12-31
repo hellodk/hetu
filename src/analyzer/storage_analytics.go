@@ -160,6 +160,37 @@ func (c *ClickHouseAnalytics) InsertErrorEvent(ctx context.Context, cluster stri
 	return c.execWithBody(ctx, q, append(b, '\n'))
 }
 
+// StartErrorIngestSink launches a single bounded background worker that writes
+// ingested error events to ClickHouse asynchronously so ErrorAggregator.Ingest
+// never blocks on network latency or spawns unbounded goroutines.
+func (c *ClickHouseAnalytics) StartErrorIngestSink(ctx context.Context, cluster string, bufSize int) func(IngestEvent) {
+	if bufSize <= 0 {
+		bufSize = 512
+	}
+	ch := make(chan IngestEvent, bufSize)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case evt := <-ch:
+				wctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				if err := c.InsertErrorEvent(wctx, cluster, evt); err != nil {
+					log.Warn().Err(err).Str("fingerprint", evt.Fingerprint).Msg("clickhouse: async error event insert failed")
+				}
+				cancel()
+			}
+		}
+	}()
+	return func(evt IngestEvent) {
+		select {
+		case ch <- evt:
+		default:
+			log.Warn().Str("fingerprint", evt.Fingerprint).Msg("clickhouse: error ingest buffer full; dropping event")
+		}
+	}
+}
+
 func (c *ClickHouseAnalytics) exec(ctx context.Context, query string) error {
 	return c.execWithBody(ctx, query, nil)
 }

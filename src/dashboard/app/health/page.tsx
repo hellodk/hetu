@@ -125,6 +125,7 @@ export default function HealthHubPage() {
   const [health, setHealth] = useState<HealthReport | null>(null)
   const [incidents, setIncidents] = useState<Incident[]>([])
   const [errors, setErrors] = useState<ErrorGroup[]>([])
+  const [chErrors, setChErrors] = useState<{ namespace: string; reason: string; fingerprint: string; cnt: number | string }[]>([])
   const [anomalies, setAnomalies] = useState<Anomaly[]>([])
   const [secFindings, setSecFindings] = useState<SecurityFinding[]>([])
   const [secSummary, setSecSummary] = useState<SecuritySummary | null>(null)
@@ -143,13 +144,14 @@ export default function HealthHubPage() {
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
-    const [h, inc, err, anom, secF, secS] = await Promise.allSettled([
+    const [h, inc, err, anom, secF, secS, chErr] = await Promise.allSettled([
       apiFetch<HealthReport>('/api/v1/health'),
       apiFetch<{ incidents?: Incident[] | null }>(`/api/v1/incidents${incidentStatus ? `?status=${incidentStatus}` : ''}`),
       apiFetch<{ groups?: ErrorGroup[] | null }>('/api/v1/errors/groups?sort=rate5m&limit=100'),
       apiFetch<{ anomalies?: Anomaly[] | null }>('/api/v1/anomalies'),
       apiFetch<{ findings?: SecurityFinding[] | null }>('/api/v1/security/findings'),
       apiFetch<SecuritySummary>('/api/v1/security/summary'),
+      apiFetch<{ rows?: { namespace: string; reason: string; fingerprint: string; cnt: number | string }[] | null }>('/api/v1/storage/errors'),
     ])
     if (h.status === 'fulfilled') setHealth(h.value)
     if (inc.status === 'fulfilled') setIncidents(inc.value?.incidents ?? [])
@@ -157,6 +159,8 @@ export default function HealthHubPage() {
     if (anom.status === 'fulfilled') setAnomalies(anom.value?.anomalies ?? [])
     if (secF.status === 'fulfilled') setSecFindings(secF.value?.findings ?? [])
     if (secS.status === 'fulfilled') setSecSummary(secS.value)
+    if (chErr.status === 'fulfilled') setChErrors(chErr.value?.rows ?? [])
+    else setChErrors([])
     setLoading(false)
   }, [incidentStatus])
 
@@ -455,6 +459,34 @@ export default function HealthHubPage() {
                   </div>
                 </Link>
               ))}
+            </div>
+          )}
+
+          {chErrors.length > 0 && (
+            <div className="glass-panel border border-cluster-border rounded-xl overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-cluster-border/60 flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-cluster-muted">
+                  ClickHouse Historical Error Counts
+                </h3>
+                <span className="text-[11px] font-mono text-cluster-muted tabular-nums">
+                  {chErrors.length} groups
+                </span>
+              </div>
+              <div className="divide-y divide-cluster-border/60">
+                {chErrors.slice(0, 20).map(row => (
+                  <div
+                    key={`${row.namespace}-${row.reason}-${row.fingerprint}`}
+                    className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 font-mono text-cluster-muted truncate">
+                      <span className="text-cluster-text">{row.namespace}</span> · {row.reason} · {row.fingerprint}
+                    </div>
+                    <span className="font-mono font-semibold text-cluster-text tabular-nums shrink-0">
+                      {row.cnt}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
