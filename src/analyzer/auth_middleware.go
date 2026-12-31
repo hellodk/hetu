@@ -50,12 +50,50 @@ func isMutatingMethod(method string) bool {
 		method == http.MethodPatch || method == http.MethodDelete
 }
 
+// authRoleFromPrincipal maps an authenticated principal to its effective role.
+// Precedence: admin (AUTH_ADMIN_USERS) > readonly (AUTH_READONLY_USERS) > operator.
+func authRoleFromPrincipal(user string) string {
+	admins := strings.TrimSpace(os.Getenv("AUTH_ADMIN_USERS"))
+	if admins != "" {
+		for _, raw := range strings.Split(admins, ",") {
+			if u := strings.TrimSpace(raw); u != "" && strings.EqualFold(u, user) {
+				return "admin"
+			}
+		}
+	}
+	if isReadOnlyPrincipal(user) {
+		return "readonly"
+	}
+	return "operator"
+}
+
+func isAdminConfigReadPath(path string) bool {
+	return path == "/api/v1/config" ||
+		path == "/api/v1/llm/config" ||
+		strings.HasPrefix(path, "/api/v1/config/")
+}
+
 func enforceReadOnlyRBAC(next http.Handler, w http.ResponseWriter, r *http.Request, user string) {
-	if isMutatingMethod(r.Method) && isReadOnlyPrincipal(user) {
+	role := authRoleFromPrincipal(user)
+	if isMutatingMethod(r.Method) && role == "readonly" {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = w.Write([]byte(`{"error":{"code":"forbidden","message":"read-only principal cannot perform mutating requests"}}`))
 		return
+	}
+	if r.Method == http.MethodGet && role == "readonly" && isAdminConfigReadPath(r.URL.Path) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":{"code":"forbidden","message":"read-only principal cannot access admin configuration endpoints"}}`))
+		return
+	}
+	if ns := strings.TrimSpace(r.URL.Query().Get("namespace")); ns != "" && role != "admin" {
+		if !isNamespaceAuthorized(user, ns) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":{"code":"forbidden_namespace","message":"principal is not authorized for requested namespace"}}`))
+			return
+		}
 	}
 	ctx := context.WithValue(r.Context(), authUserContextKey, user)
 	next.ServeHTTP(w, r.WithContext(ctx))

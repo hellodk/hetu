@@ -307,3 +307,52 @@ func TestAPIAuthMiddleware_ReadOnlyRBAC(t *testing.T) {
 		t.Fatalf("expected POST 403 for read-only principal, got %d", postRec.Code)
 	}
 }
+
+func TestAPIAuthMiddleware_ReadNamespaceAndConfigScoping(t *testing.T) {
+	t.Setenv("HETU_API_TOKEN", "secret-token")
+	t.Setenv("OIDC_ISSUER_URL", "")
+	t.Setenv("AUTH_ADMIN_USERS", "admin-user")
+	t.Setenv("AUTH_READONLY_USERS", "api-token")
+	t.Setenv("AUTH_ALLOWED_NAMESPACES", "dev,staging")
+
+	if got := authRoleFromPrincipal("admin-user"); got != "admin" {
+		t.Fatalf("expected admin role, got %q", got)
+	}
+	if got := authRoleFromPrincipal("api-token"); got != "readonly" {
+		t.Fatalf("expected readonly role, got %q", got)
+	}
+	if got := authRoleFromPrincipal("dev-user"); got != "operator" {
+		t.Fatalf("expected operator role, got %q", got)
+	}
+
+	h := apiAuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	// Read-only principal denied on admin config read endpoint.
+	cfgReq := httptest.NewRequest(http.MethodGet, "/api/v1/config", nil)
+	cfgReq.Header.Set("Authorization", "Bearer secret-token")
+	cfgRec := httptest.NewRecorder()
+	h.ServeHTTP(cfgRec, cfgReq)
+	if cfgRec.Code != http.StatusForbidden {
+		t.Fatalf("expected GET /api/v1/config 403 for read-only principal, got %d", cfgRec.Code)
+	}
+
+	// Non-admin denied on unauthorized namespace query param.
+	denyNsReq := httptest.NewRequest(http.MethodGet, "/api/v1/errors/groups?namespace=production", nil)
+	denyNsReq.Header.Set("Authorization", "Bearer secret-token")
+	denyNsRec := httptest.NewRecorder()
+	h.ServeHTTP(denyNsRec, denyNsReq)
+	if denyNsRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for disallowed namespace query param, got %d", denyNsRec.Code)
+	}
+
+	// Non-admin allowed on permitted namespace query param.
+	okNsReq := httptest.NewRequest(http.MethodGet, "/api/v1/errors/groups?namespace=staging", nil)
+	okNsReq.Header.Set("Authorization", "Bearer secret-token")
+	okNsRec := httptest.NewRecorder()
+	h.ServeHTTP(okNsRec, okNsReq)
+	if okNsRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for allowed namespace query param, got %d", okNsRec.Code)
+	}
+}
