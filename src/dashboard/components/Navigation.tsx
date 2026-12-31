@@ -190,14 +190,14 @@ export function Navigation() {
 
   const nav = (
     <nav className="flex flex-col flex-1 min-h-0">
-      {/* Top links */}
-      <div className="p-4 border-b border-cluster-border">
-        <div className="text-xs font-semibold tracking-wide text-cluster-muted uppercase mb-2">
-          Navigation
+      {/* Operator-workflow navigation (UX-01) */}
+      <div className="p-4 border-b border-cluster-border space-y-1">
+        <div className="text-[11px] font-semibold tracking-wider text-cluster-muted uppercase mb-2 px-3">
+          Workflow
         </div>
         <Link
           href="/"
-                    onClick={closeMobile}
+          onClick={closeMobile}
           className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
             pathname === '/' ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
@@ -208,20 +208,19 @@ export function Navigation() {
         <Link
           href="/health"
           onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
             pathname?.startsWith('/health') ||
             pathname?.startsWith('/issues') ||
             pathname?.startsWith('/triage') ||
             pathname?.startsWith('/errors') ||
             pathname?.startsWith('/incidents') ||
-            pathname?.startsWith('/anomalies') ||
-            pathname?.startsWith('/security')
+            pathname?.startsWith('/anomalies')
               ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]'
               : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <AlertTriangle className="w-4 h-4" />
-          <span className="flex-1">Health &amp; Issues</span>
+          <span className="flex-1">Investigate</span>
           {incidentBadge > 0 && (
             <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sev-crit/15 text-sev-crit border border-sev-crit/30 leading-none">
               {incidentBadge}
@@ -231,32 +230,42 @@ export function Navigation() {
         <Link
           href="/lb-logs"
           onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
             pathname?.startsWith('/lb-logs') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <Globe className="w-4 h-4" />
-          LB Logs
+          Observe
         </Link>
         <Link
           href="/optimization"
           onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
             pathname?.startsWith('/optimization') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <TrendingDown className="w-4 h-4" />
-          Optimization
+          Improve
+        </Link>
+        <Link
+          href="/security"
+          onClick={closeMobile}
+          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+            pathname?.startsWith('/security') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
+          }`}
+        >
+          <Shield className="w-4 h-4" />
+          Secure
         </Link>
         <Link
           href="/settings"
           onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors mt-1 ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
             pathname?.startsWith('/settings') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
         >
           <Settings className="w-4 h-4" />
-          Settings
+          Admin
         </Link>
       </div>
 

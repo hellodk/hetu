@@ -1,0 +1,203 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/rs/zerolog/log"
+)
+
+// ClickHouseAnalytics provides a lightweight HTTP-based ClickHouse client for
+// high-volume error and LB-log analytics without requiring extra heavy driver
+// dependencies in the analyzer binary (SRE-01).
+type ClickHouseAnalytics struct {
+	endpoint string
+	database string
+	user     string
+	password string
+	client   *http.Client
+
+	mu     sync.RWMutex
+	lastOK bool
+	lastAt time.Time
+}
+
+// OpenClickHouseAnalyticsFromEnv connects to CLICKHOUSE_URL when set, verifies
+// /ping, and ensures MergeTree tables exist. Returns nil when unconfigured or
+// unreachable.
+func OpenClickHouseAnalyticsFromEnv(ctx context.Context) *ClickHouseAnalytics {
+	endpoint := strings.TrimRight(strings.TrimSpace(os.Getenv("CLICKHOUSE_URL")), "/")
+	if endpoint == "" {
+		return nil
+	}
+	db := strings.TrimSpace(os.Getenv("CLICKHOUSE_DB"))
+	if db == "" {
+		db = "hetu"
+	}
+	ch := &ClickHouseAnalytics{
+		endpoint: endpoint,
+		database: db,
+		user:     strings.TrimSpace(os.Getenv("CLICKHOUSE_USER")),
+		password: strings.TrimSpace(os.Getenv("CLICKHOUSE_PASSWORD")),
+		client:   &http.Client{Timeout: 8 * time.Second},
+	}
+
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := ch.Ping(pingCtx); err != nil {
+		log.Warn().Err(err).Str("endpoint", endpoint).Msg("clickhouse: ping failed; continuing without analytics store")
+		return nil
+	}
+	if err := ch.EnsureSchema(ctx); err != nil {
+		log.Warn().Err(err).Msg("clickhouse: schema bootstrap failed")
+	}
+	log.Info().Str("endpoint", endpoint).Str("database", db).Msg("clickhouse: analytics store connected")
+	return ch
+}
+
+func (c *ClickHouseAnalytics) Ping(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint+"/ping", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := c.client.Do(req)
+	if err != nil {
+		c.setHealth(false)
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		c.setHealth(false)
+		return fmt.Errorf("clickhouse ping returned %d", resp.StatusCode)
+	}
+	c.setHealth(true)
+	return nil
+}
+
+func (c *ClickHouseAnalytics) EnsureSchema(ctx context.Context) error {
+	queries := []string{
+		fmt.Sprintf("CREATE DATABASE IF NOT EXISTS %s", c.database),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s.hetu_error_events (
+			ts DateTime64(3),
+			cluster String,
+			namespace String,
+			pod String,
+			service String,
+			level String,
+			reason String,
+			fingerprint String,
+			message String
+		) ENGINE = MergeTree() ORDER BY (namespace, fingerprint, ts) TTL toDateTime(ts) + INTERVAL 30 DAY`, c.database),
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s.hetu_lb_logs (
+			ts DateTime64(3),
+			cluster String,
+			lb_name String,
+			lb_type String,
+			method String,
+			path String,
+			status_code UInt16,
+			latency_ms Float64
+		) ENGINE = MergeTree() ORDER BY (lb_name, ts) TTL toDateTime(ts) + INTERVAL 14 DAY`, c.database),
+	}
+	for _, q := range queries {
+		if err := c.exec(ctx, q); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *ClickHouseAnalytics) InsertErrorEvent(ctx context.Context, cluster string, evt IngestEvent) error {
+	row := map[string]any{
+		"ts":          evt.Timestamp.UTC().Format("2006-01-02 15:04:05.000"),
+		"cluster":     cluster,
+		"namespace":   evt.Namespace,
+		"pod":         evt.Pod,
+		"service":     evt.Service,
+		"level":       evt.Level,
+		"reason":      evt.Reason,
+		"fingerprint": evt.Fingerprint,
+		"message":     evt.Message,
+	}
+	b, err := json.Marshal(row)
+	if err != nil {
+		return err
+	}
+	q := fmt.Sprintf("INSERT INTO %s.hetu_error_events FORMAT JSONEachRow", c.database)
+	return c.execWithBody(ctx, q, append(b, '\n'))
+}
+
+func (c *ClickHouseAnalytics) exec(ctx context.Context, query string) error {
+	return c.execWithBody(ctx, query, nil)
+}
+
+func (c *ClickHouseAnalytics) execWithBody(ctx context.Context, query string, body []byte) error {
+	var rdr io.Reader = strings.NewReader(query)
+	url := c.endpoint + "/"
+	if body != nil {
+		rdr = bytes.NewReader(body)
+		url = c.endpoint + "/?query=" + strings.ReplaceAll(query, " ", "%20")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, rdr)
+	if err != nil {
+		return err
+	}
+	if c.user != "" {
+		req.SetBasicAuth(c.user, c.password)
+	}
+	resp, err := c.client.Do(req)
+	if err != nil {
+		c.setHealth(false)
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		c.setHealth(false)
+		return fmt.Errorf("clickhouse error %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+	}
+	c.setHealth(true)
+	return nil
+}
+
+func (c *ClickHouseAnalytics) setHealth(ok bool) {
+	c.mu.Lock()
+	c.lastOK = ok
+	c.lastAt = time.Now().UTC()
+	c.mu.Unlock()
+}
+
+func (a *Analyzer) handleStorageStatus(w http.ResponseWriter, r *http.Request) {
+	chConnected := a.chAnalytics != nil
+	var chOK bool
+	var chLastAt time.Time
+	var chDB string
+	if a.chAnalytics != nil {
+		a.chAnalytics.mu.RLock()
+		chOK = a.chAnalytics.lastOK
+		chLastAt = a.chAnalytics.lastAt
+		chDB = a.chAnalytics.database
+		a.chAnalytics.mu.RUnlock()
+	}
+
+	writeJSON(w, map[string]any{
+		"postgres": map[string]any{
+			"connected": a.pgPersister != nil,
+			"required":  os.Getenv("POSTGRES_REQUIRED") == "true",
+		},
+		"clickhouse": map[string]any{
+			"connected": chConnected,
+			"healthy":   chOK,
+			"database":  chDB,
+			"lastCheck": chLastAt,
+		},
+	})
+}
