@@ -1,6 +1,6 @@
 # K8s Cluster Intelligence Engine - Roadmap
 
-## Current Version: 5.0
+## Current Version: 7.0.0
 - Pod Health Management with auto-remediation
 - Vulnerability scanning (Trivy integration)
 - CIS Kubernetes Benchmark compliance

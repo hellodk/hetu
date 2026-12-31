@@ -618,6 +618,7 @@ func (a *Analyzer) handlePodLogs(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	attachCollectorAuth(req)
 
 	resp, err := a.httpClient.Do(req)
 	if err != nil {

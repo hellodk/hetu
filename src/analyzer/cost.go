@@ -39,10 +39,10 @@ type NamespaceCost struct {
 }
 
 type DailyCostPoint struct {
-	Date       string  `json:"date"`
-	DailyUSD   float64 `json:"dailyUsd"`
-	CPUCores   float64 `json:"cpuCores"`
-	MemoryGiB  float64 `json:"memoryGiB"`
+	Date      string  `json:"date"`
+	DailyUSD  float64 `json:"dailyUsd"`
+	CPUCores  float64 `json:"cpuCores"`
+	MemoryGiB float64 `json:"memoryGiB"`
 }
 
 type CostBreakdownResponse struct {

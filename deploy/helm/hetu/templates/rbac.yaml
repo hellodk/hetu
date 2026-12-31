@@ -230,6 +230,10 @@ rules:
       - deployments
       - statefulsets
       - daemonsets
+      - replicasets
+      - deployments/scale
+      - statefulsets/scale
+      - replicasets/scale
     verbs: ["patch", "update"]
   - apiGroups: [""]
     resources:
@@ -240,10 +244,12 @@ rules:
       - pods/exec
       - pods/eviction
     verbs: ["create"]
+  {{- if .Values.writeActions.nodeMutations }}
   - apiGroups: [""]
     resources:
       - nodes
     verbs: ["patch", "update"]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

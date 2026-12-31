@@ -119,6 +119,10 @@ type wsConfig struct {
 func (h *WorkloadHandler) handlePodLogsWS(w http.ResponseWriter, r *http.Request) {
 	ns := r.PathValue("namespace")
 	name := r.PathValue("name")
+	if !isNamespaceAuthorized(authUserFromContext(r.Context()), ns) {
+		writeJSONError(w, http.StatusForbidden, "forbidden_namespace", "principal is not authorized to read logs in namespace "+ns)
+		return
+	}
 	container := r.URL.Query().Get("container")
 	follow := r.URL.Query().Get("follow") != "false"
 	tailStr := r.URL.Query().Get("tail")

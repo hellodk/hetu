@@ -317,6 +317,9 @@ auth:
 # =============================================================================
 writeActions:
   enabled: false
+  # Opt-in for node patch/update permissions (cordon/drain). Kept false by
+  # default to minimize cluster-wide write blast radius.
+  nodeMutations: false
 
 exec:
   enabled: false
@@ -378,7 +381,7 @@ serviceMonitor:
 # Out of the box: DISABLED so the chart installs on any cluster.
 # To enable: --set networkPolicy.enabled=true
 networkPolicy:
-  enabled: false
+  enabled: true
   # Namespaces that peers live in. The namespace-selector labels below MUST
   # match kubernetes.io/metadata.name (the NamespaceDefaultLabelName feature,
   # GA since k8s 1.22).

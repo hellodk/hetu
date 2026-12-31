@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -354,5 +355,105 @@ func TestAPIAuthMiddleware_ReadNamespaceAndConfigScoping(t *testing.T) {
 	h.ServeHTTP(okNsRec, okNsReq)
 	if okNsRec.Code != http.StatusOK {
 		t.Fatalf("expected 200 for allowed namespace query param, got %d", okNsRec.Code)
+	}
+}
+
+func TestAPIAuthMiddleware_WebSocketTokenAuth(t *testing.T) {
+	t.Setenv("HETU_API_TOKEN", "ws-secret")
+	t.Setenv("OIDC_ISSUER_URL", "")
+	t.Setenv("AUTH_ALLOWED_NAMESPACES", "")
+	t.Setenv("AUTH_READONLY_USERS", "")
+
+	h := apiAuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	// Regular HTTP GET with ?token= must still be rejected.
+	httpReq := httptest.NewRequest(http.MethodGet, "/api/v1/health?token=ws-secret", nil)
+	httpRec := httptest.NewRecorder()
+	h.ServeHTTP(httpRec, httpReq)
+	if httpRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for query token on non-WS request, got %d", httpRec.Code)
+	}
+
+	// WebSocket upgrade with ?token= is accepted.
+	wsQueryReq := httptest.NewRequest(http.MethodGet, "/api/v1/k8s/pods/default/nginx/logs?token=ws-secret", nil)
+	wsQueryReq.Header.Set("Upgrade", "websocket")
+	wsQueryRec := httptest.NewRecorder()
+	h.ServeHTTP(wsQueryRec, wsQueryReq)
+	if wsQueryRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for WS query token, got %d", wsQueryRec.Code)
+	}
+
+	// WebSocket upgrade with Sec-WebSocket-Protocol: bearer,<tok> is accepted.
+	wsProtoReq := httptest.NewRequest(http.MethodGet, "/api/v1/k8s/pods/default/nginx/logs", nil)
+	wsProtoReq.Header.Set("Upgrade", "websocket")
+	wsProtoReq.Header.Set("Sec-WebSocket-Protocol", "bearer, ws-secret")
+	wsProtoRec := httptest.NewRecorder()
+	h.ServeHTTP(wsProtoRec, wsProtoReq)
+	if wsProtoRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for WS subprotocol bearer token, got %d", wsProtoRec.Code)
+	}
+}
+
+func TestHandlePodLogsWS_NamespaceRBAC(t *testing.T) {
+	t.Setenv("AUTH_ADMIN_USERS", "admin-user")
+	t.Setenv("AUTH_ALLOWED_NAMESPACES", "dev")
+
+	wh := &WorkloadHandler{}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/k8s/pods/prod/api-0/logs", nil)
+	req.SetPathValue("namespace", "prod")
+	req.SetPathValue("name", "api-0")
+	req = req.WithContext(context.WithValue(req.Context(), authUserContextKey, "dev-user"))
+	rec := httptest.NewRecorder()
+
+	wh.handlePodLogsWS(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for disallowed pod log namespace, got %d", rec.Code)
+	}
+}
+
+func TestAttachCollectorAuth(t *testing.T) {
+	t.Setenv("HETU_API_TOKEN", "fallback-tok")
+	t.Setenv("COLLECTOR_API_TOKEN", "collector-tok")
+
+	req := httptest.NewRequest(http.MethodGet, "http://collector:8080/api/v1/events", nil)
+	attachCollectorAuth(req)
+	if got := req.Header.Get("Authorization"); got != "Bearer collector-tok" {
+		t.Fatalf("expected COLLECTOR_API_TOKEN to take precedence, got %q", got)
+	}
+
+	t.Setenv("COLLECTOR_API_TOKEN", "")
+	req2 := httptest.NewRequest(http.MethodGet, "http://collector:8080/api/v1/events", nil)
+	attachCollectorAuth(req2)
+	if got := req2.Header.Get("Authorization"); got != "Bearer fallback-tok" {
+		t.Fatalf("expected fallback to HETU_API_TOKEN, got %q", got)
+	}
+}
+
+func TestErrorAggregator_UsesEventTimestamp(t *testing.T) {
+	ea := NewErrorAggregator()
+	srcTS := time.Date(2025, 6, 1, 10, 15, 30, 0, time.UTC)
+	ea.Ingest(IngestEvent{
+		Timestamp:   srcTS,
+		Namespace:   "default",
+		Pod:         "api-0",
+		Service:     "api",
+		Level:       "error",
+		Reason:      "OOMKilled",
+		Fingerprint: "fp-ts-test",
+		Message:     "killed",
+	})
+
+	ea.mu.RLock()
+	grp := ea.groups["fp-ts-test"]
+	occs := ea.occurrences["fp-ts-test"]
+	ea.mu.RUnlock()
+
+	if grp == nil || !grp.FirstSeen.Equal(srcTS) || !grp.LastSeen.Equal(srcTS) {
+		t.Fatalf("expected group FirstSeen/LastSeen=%v, got %+v", srcTS, grp)
+	}
+	if len(occs) != 1 || !occs[0].Timestamp.Equal(srcTS) {
+		t.Fatalf("expected occurrence timestamp=%v, got %+v", srcTS, occs)
 	}
 }

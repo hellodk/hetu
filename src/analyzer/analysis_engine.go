@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -291,6 +292,16 @@ func (a *Analyzer) unsubscribe(ch chan *types.ClusterHealthReport) {
 	close(ch)
 }
 
+func attachCollectorAuth(req *http.Request) {
+	tok := strings.TrimSpace(os.Getenv("COLLECTOR_API_TOKEN"))
+	if tok == "" {
+		tok = strings.TrimSpace(os.Getenv("HETU_API_TOKEN"))
+	}
+	if tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+}
+
 // fetchEvents fetches events from the collector
 func (a *Analyzer) fetchEvents(ctx context.Context) ([]types.TelemetryEvent, error) {
 	// In mock profile, the dashboard expects the events APIs to work even
@@ -307,6 +318,7 @@ func (a *Analyzer) fetchEvents(ctx context.Context) ([]types.TelemetryEvent, err
 	if err != nil {
 		return nil, err
 	}
+	attachCollectorAuth(req)
 
 	resp, err := a.httpClient.Do(req)
 	if err != nil {
@@ -355,6 +367,7 @@ func (a *Analyzer) fetchCorrelatedEvents(ctx context.Context) ([]types.Correlate
 	if err != nil {
 		return nil, err
 	}
+	attachCollectorAuth(req)
 
 	resp, err := a.httpClient.Do(req)
 	if err != nil {
@@ -396,6 +409,7 @@ func (a *Analyzer) fetchMetrics(ctx context.Context) ([]types.ResourceMetrics, e
 	if err != nil {
 		return nil, err
 	}
+	attachCollectorAuth(req)
 
 	resp, err := a.httpClient.Do(req)
 	if err != nil {

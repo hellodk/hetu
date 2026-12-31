@@ -296,9 +296,17 @@ func apiAuthMiddleware(next http.Handler) http.Handler {
 
 	var oidc *oidcVerifier
 	if issuer != "" {
+		if audience == "" {
+			if strings.EqualFold(strings.TrimSpace(os.Getenv("OIDC_REQUIRE_AUDIENCE")), "true") {
+				log.Error().Str("issuer", issuer).Msg("SECURITY: OIDC_REQUIRE_AUDIENCE=true but OIDC_AUDIENCE is empty — rejecting OIDC tokens")
+			} else {
+				log.Warn().Str("issuer", issuer).Msg("SECURITY: OIDC_ISSUER_URL is set without OIDC_AUDIENCE — audience claim validation is disabled")
+			}
+		}
 		oidc = newOIDCVerifier(issuer, audience)
 		log.Info().Str("issuer", issuer).Str("audience", audience).Msg("Keycloak / OIDC JWT authentication enabled")
 	}
+	requireAud := strings.EqualFold(strings.TrimSpace(os.Getenv("OIDC_REQUIRE_AUDIENCE")), "true")
 	if token != "" {
 		log.Info().Msg("API Bearer token authentication enabled (HETU_API_TOKEN)")
 	}
@@ -313,20 +321,35 @@ func apiAuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		auth := r.Header.Get("Authorization")
-		if !strings.HasPrefix(auth, "Bearer ") {
+		raw := ""
+		if auth := r.Header.Get("Authorization"); strings.HasPrefix(auth, "Bearer ") {
+			raw = strings.TrimPrefix(auth, "Bearer ")
+		} else if strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+			// Browsers cannot attach custom Authorization headers on WebSocket
+			// upgrades; allow token only on WS handshake via Sec-WebSocket-Protocol
+			// ("bearer, <token>") or ?token=<token>.
+			if proto := r.Header.Get("Sec-WebSocket-Protocol"); proto != "" {
+				parts := strings.Split(proto, ",")
+				if len(parts) == 2 && strings.EqualFold(strings.TrimSpace(parts[0]), "bearer") {
+					raw = strings.TrimSpace(parts[1])
+				}
+			}
+			if raw == "" {
+				raw = strings.TrimSpace(r.URL.Query().Get("token"))
+			}
+		}
+		if raw == "" {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"error":{"code":"unauthorized","message":"missing Bearer token"}}`))
 			return
 		}
-		raw := strings.TrimPrefix(auth, "Bearer ")
 
 		if token != "" && subtle.ConstantTimeCompare([]byte(raw), expected) == 1 {
 			enforceReadOnlyRBAC(next, w, r, "api-token")
 			return
 		}
-		if oidc != nil {
+		if oidc != nil && !(requireAud && audience == "") {
 			if user, err := oidc.verifyRS256(raw); err == nil {
 				enforceReadOnlyRBAC(next, w, r, user)
 				return

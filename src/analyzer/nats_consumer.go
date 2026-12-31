@@ -26,7 +26,7 @@ func (a *Analyzer) startNATSConsumers(ctx context.Context, cfg ucconfig.NATSConf
 	}
 	defer b.Close()
 
-	subjects := []string{"logs.error", "logs.warn", "logs.timeout", "logs.gc"}
+	subjects := []string{"logs.error", "logs.warn", "logs.timeout", "logs.gc", "lb.request"}
 	consumerName := fmt.Sprintf("hetu-analyzer-logs-%s", a.config.ClusterID)
 	msgCh, cancel, err := b.Subscribe(ctx, consumerName, subjects)
 	if err != nil {
@@ -44,6 +44,31 @@ func (a *Analyzer) startNATSConsumers(ctx context.Context, cfg ucconfig.NATSConf
 		case msg, ok := <-msgCh:
 			if !ok {
 				return
+			}
+			if msg.Subject() == "lb.request" {
+				if a.lbLogAggregator != nil {
+					var rec struct {
+						LBName       string    `json:"lbName"`
+						LBType       string    `json:"lbType"`
+						URLPattern   string    `json:"urlPattern"`
+						HTTPMethod   string    `json:"httpMethod"`
+						TargetGroup  string    `json:"targetGroup"`
+						ELBStatus    int       `json:"elbStatus"`
+						TargetStatus int       `json:"targetStatus"`
+						TargetMs     float64   `json:"targetMs"`
+						Timestamp    time.Time `json:"timestamp"`
+					}
+					if err := json.Unmarshal(msg.Data(), &rec); err != nil {
+						log.Debug().Err(err).Msg("nats consumer: dropping malformed lb.request event")
+					} else {
+						if rec.Timestamp.IsZero() {
+							rec.Timestamp = time.Now().UTC()
+						}
+						a.lbLogAggregator.Ingest(rec.LBName, rec.LBType, rec.URLPattern, rec.HTTPMethod, rec.TargetGroup, rec.ELBStatus, rec.TargetStatus, rec.TargetMs, rec.Timestamp)
+					}
+				}
+				_ = msg.Ack()
+				continue
 			}
 			var evt IngestEvent
 			if err := json.Unmarshal(msg.Data(), &evt); err != nil {

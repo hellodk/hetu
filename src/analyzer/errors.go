@@ -652,7 +652,10 @@ func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 
 	fp := evt.Fingerprint
 	grp, exists := ea.groups[fp]
-	now := time.Now()
+	ts := evt.Timestamp.UTC()
+	if ts.IsZero() {
+		ts = time.Now().UTC()
+	}
 
 	if !exists {
 		grp = &ErrorGroup{
@@ -663,8 +666,8 @@ func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 			Title:       truncate(evt.Message, 200),
 			Reason:      evt.Reason,
 			Level:       evt.Level,
-			FirstSeen:   now,
-			LastSeen:    now,
+			FirstSeen:   ts,
+			LastSeen:    ts,
 			Count:       0,
 			Status:      "open",
 			// Phase 2.1: compute the service-less fault key once at
@@ -685,7 +688,12 @@ func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 	}
 
 	grp.Count++
-	grp.LastSeen = now
+	if ts.After(grp.LastSeen) {
+		grp.LastSeen = ts
+	}
+	if ts.Before(grp.FirstSeen) {
+		grp.FirstSeen = ts
+	}
 	grp.LastPod = evt.Pod
 	if evt.URL != "" {
 		grp.LastURL = evt.URL
@@ -700,7 +708,7 @@ func (ea *ErrorAggregator) Ingest(evt IngestEvent) {
 	// URL/RequestID. The legacy "first 3 messages win" rule let an early
 	// uninformative sample dominate forever.
 	occ := ErrorOccurrence{
-		Timestamp: now,
+		Timestamp: ts,
 		Pod:       evt.Pod,
 		Container: evt.Container,
 		Message:   truncate(evt.Message, 500),
