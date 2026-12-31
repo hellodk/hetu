@@ -300,6 +300,17 @@ func (p *PGPersister) RestoreAll(ctx context.Context, a *Analyzer) {
 			log.Info().Int("count", len(convs)).Msg("postgres: restored chat conversations")
 		}
 	}
+	if a.multiCluster != nil {
+		var clusters map[string]*ClusterRegistration
+		if ok, err := p.LoadJSON(ctx, "multi_cluster", &clusters); err == nil && ok && len(clusters) > 0 {
+			a.multiCluster.mu.Lock()
+			for id, c := range clusters {
+				a.multiCluster.clusters[id] = c
+			}
+			a.multiCluster.mu.Unlock()
+			log.Info().Int("count", len(clusters)).Msg("postgres: restored multi-cluster registry")
+		}
+	}
 }
 
 func (p *PGPersister) SaveAll(ctx context.Context, a *Analyzer) {
@@ -378,6 +389,17 @@ ON CONFLICT (id) DO UPDATE SET confidence = EXCLUDED.confidence, payload = EXCLU
 		a.chatEngine.store.mu.Unlock()
 		if err := p.SaveJSON(saveCtx, "chat_conversations", snap); err != nil {
 			log.Warn().Err(err).Msg("postgres: failed to save chat conversations")
+		}
+	}
+	if a.multiCluster != nil {
+		a.multiCluster.mu.RLock()
+		snap := make(map[string]*ClusterRegistration, len(a.multiCluster.clusters))
+		for k, v := range a.multiCluster.clusters {
+			snap[k] = v
+		}
+		a.multiCluster.mu.RUnlock()
+		if err := p.SaveJSON(saveCtx, "multi_cluster", snap); err != nil {
+			log.Warn().Err(err).Msg("postgres: failed to save multi-cluster registry")
 		}
 	}
 }

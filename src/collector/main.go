@@ -806,6 +806,7 @@ func main() {
 	defer cancel()
 
 	collector.Start(ctx)
+	collector.startFleetHeartbeat(ctx)
 
 	if config.PodlogsEnabled {
 		go startPodLogs(ctx, config)

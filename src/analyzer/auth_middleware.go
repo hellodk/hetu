@@ -32,6 +32,35 @@ func authUserFromContext(ctx context.Context) string {
 	return "anonymous"
 }
 
+func isReadOnlyPrincipal(user string) bool {
+	ro := strings.TrimSpace(os.Getenv("AUTH_READONLY_USERS"))
+	if ro == "" {
+		return false
+	}
+	for _, raw := range strings.Split(ro, ",") {
+		if u := strings.TrimSpace(raw); u != "" && strings.EqualFold(u, user) {
+			return true
+		}
+	}
+	return false
+}
+
+func isMutatingMethod(method string) bool {
+	return method == http.MethodPost || method == http.MethodPut ||
+		method == http.MethodPatch || method == http.MethodDelete
+}
+
+func enforceReadOnlyRBAC(next http.Handler, w http.ResponseWriter, r *http.Request, user string) {
+	if isMutatingMethod(r.Method) && isReadOnlyPrincipal(user) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":{"code":"forbidden","message":"read-only principal cannot perform mutating requests"}}`))
+		return
+	}
+	ctx := context.WithValue(r.Context(), authUserContextKey, user)
+	next.ServeHTTP(w, r.WithContext(ctx))
+}
+
 func audContains(raw json.RawMessage, expected string) bool {
 	if len(raw) == 0 {
 		return false
@@ -256,14 +285,12 @@ func apiAuthMiddleware(next http.Handler) http.Handler {
 		raw := strings.TrimPrefix(auth, "Bearer ")
 
 		if token != "" && subtle.ConstantTimeCompare([]byte(raw), expected) == 1 {
-			ctx := context.WithValue(r.Context(), authUserContextKey, "api-token")
-			next.ServeHTTP(w, r.WithContext(ctx))
+			enforceReadOnlyRBAC(next, w, r, "api-token")
 			return
 		}
 		if oidc != nil {
 			if user, err := oidc.verifyRS256(raw); err == nil {
-				ctx := context.WithValue(r.Context(), authUserContextKey, user)
-				next.ServeHTTP(w, r.WithContext(ctx))
+				enforceReadOnlyRBAC(next, w, r, user)
 				return
 			}
 		}

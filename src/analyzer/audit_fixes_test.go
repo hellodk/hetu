@@ -281,3 +281,29 @@ func TestIsNamespaceAuthorized(t *testing.T) {
 		t.Fatal("expected bob to be denied in production")
 	}
 }
+
+func TestAPIAuthMiddleware_ReadOnlyRBAC(t *testing.T) {
+	t.Setenv("HETU_API_TOKEN", "secret-token")
+	t.Setenv("OIDC_ISSUER_URL", "")
+	t.Setenv("AUTH_READONLY_USERS", "api-token")
+
+	h := apiAuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	getReq := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+	getReq.Header.Set("Authorization", "Bearer secret-token")
+	getRec := httptest.NewRecorder()
+	h.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("expected GET 200 for read-only principal, got %d", getRec.Code)
+	}
+
+	postReq := httptest.NewRequest(http.MethodPost, "/api/v1/analyze", nil)
+	postReq.Header.Set("Authorization", "Bearer secret-token")
+	postRec := httptest.NewRecorder()
+	h.ServeHTTP(postRec, postReq)
+	if postRec.Code != http.StatusForbidden {
+		t.Fatalf("expected POST 403 for read-only principal, got %d", postRec.Code)
+	}
+}
