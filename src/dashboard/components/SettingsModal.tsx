@@ -6,21 +6,21 @@ import { PlayCircle, Activity, Save, Download } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { getApiUrl } from '@/lib/api'
 
-type ThemeChoice = 'graphite' | 'calm-signal' | 'aurora' | 'prism' | 'auto' | 'md-dark' | 'md-light'
-const THEME_VALUES: readonly ThemeChoice[] = ['graphite', 'calm-signal', 'aurora', 'prism', 'auto', 'md-dark', 'md-light'] as const
+type ThemeChoice = 'graphite' | 'calm-signal' | 'auto'
+const THEME_VALUES: readonly ThemeChoice[] = ['graphite', 'calm-signal', 'auto'] as const
 const THEME_LABELS: Record<ThemeChoice, string> = {
-    graphite:      'Graphite — editorial light (default)',
-    'calm-signal': 'Calm signal — restrained dark',
-    aurora:        'Aurora — magical dark',
-    prism:         'Prism — white wow',
+    graphite:      'Graphite — light (default)',
+    'calm-signal': 'Calm Signal — dark',
     auto:          'Auto — follow OS preference',
-    'md-dark':     'Material Dark — MD3 dark palette',
-    'md-light':    'Material Light — MD3 light palette',
 }
 const LEGACY_MIGRATION: Record<string, ThemeChoice> = {
-    light:  'graphite',
-    dark:   'calm-signal',
-    system: 'auto',
+    light:      'graphite',
+    prism:      'graphite',
+    'md-light': 'graphite',
+    dark:       'calm-signal',
+    aurora:     'calm-signal',
+    'md-dark':  'calm-signal',
+    system:     'auto',
 }
 
 interface SettingsModalProps {
@@ -78,8 +78,7 @@ export function SettingsModal({
         const resolved: Exclude<ThemeChoice, 'auto'> =
             themePref === 'auto' ? (prefersDark ? 'calm-signal' : 'graphite') : themePref
         document.documentElement.setAttribute('data-theme', resolved)
-        const LIGHT = ['graphite', 'prism', 'md-light']
-        document.documentElement.classList.toggle('dark', !LIGHT.includes(resolved))
+        document.documentElement.classList.toggle('dark', resolved !== 'graphite')
     }, [themePref])
 
     useEffect(() => {

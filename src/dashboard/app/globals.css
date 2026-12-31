@@ -8,8 +8,8 @@
    Default: graphite (editorial light).
    Themes applied by setting `data-theme` on <html>. The .dark class is also
    toggled in parallel for themes that need Tailwind's dark: variant:
-       graphite   → light-mode (no .dark)
-       calm-signal, aurora, prism → dark-mode (adds .dark)
+       graphite    → light-mode (no .dark)
+       calm-signal → dark-mode (adds .dark)
    See app/layout.tsx for the FOUC-safe init script.
    ============================================================================ */
 
@@ -89,126 +89,8 @@
   --font-mono:    var(--font-jetbrains-mono), 'Menlo', monospace;
 }
 
-/* ============================================================================
-   AURORA — dark with drifting mesh gradients, Space Grotesk display.
-   ============================================================================ */
-[data-theme="aurora"] {
-  --foreground-rgb:       236, 235, 250;
-  --background-start-rgb:   6,   6,  14;
-  --background-end-rgb:    12,  13,  26;
-
-  --cluster-bg:       6   6  14;
-  --cluster-card:    12  13  26;
-  --cluster-border:  180 195 245;
-  --cluster-text:    236 235 250;
-  --cluster-muted:   168 169 208;
-  --cluster-ring-offset: 6 6 14;
-
-  --accent:       92 242 225;
-  --accent-soft: 156 249 237;
-  --accent-glow: rgba(92,242,225,0.32);
-  --sev-ok:       74 229 163;
-  --sev-info:     96 184 255;
-  --sev-warn:    255 203  92;
-  --sev-high:    255 138 101;
-  --sev-crit:    255  92 122;
-
-  --font-body:    var(--font-inter),         system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
-  --font-mono:    var(--font-jetbrains-mono),'Menlo', monospace;
-}
-
-/* ============================================================================
-   PRISM — white "wow". Full-spectrum accents, Fraunces serif, floating orbs.
-   ============================================================================ */
-[data-theme="prism"] {
-  --foreground-rgb:       10,  12, 26;
-  --background-start-rgb: 255, 255, 255;
-  --background-end-rgb:   255, 255, 255;
-
-  --cluster-bg:     255 255 255;
-  --cluster-card:   255 255 255;
-  --cluster-border: 230 232 239;
-  --cluster-text:    10  12  26;
-  --cluster-muted:   75  81 102;
-  --cluster-ring-offset: 255 255 255;
-
-  --accent:      139  92 246;
-  --accent-soft: 196 181 253;
-  --accent-glow: rgba(139,92,246,0.22);
-  --sev-ok:       16 185 129;
-  --sev-info:      6 182 212;
-  --sev-warn:    251 191  36;
-  --sev-high:    249 115  22;
-  --sev-crit:    239  68  68;
-
-  --font-body:    var(--font-inter),         system-ui, sans-serif;
-  --font-display: var(--font-inter),         system-ui, sans-serif;
-  --font-mono:    var(--font-jetbrains-mono),'Menlo', monospace;
-}
-
-/* ============================================================================
-   MATERIAL DARK — MD3 dark colour scheme.  Elevation via tinting, no shadow.
-   ============================================================================ */
-[data-theme="md-dark"] {
-  --foreground-rgb:        230, 225, 229;
-  --background-start-rgb:   28,  27,  31;
-  --background-end-rgb:     28,  27,  31;
-
-  --cluster-bg:      28  27  31;
-  --cluster-card:    40  38  45;
-  --cluster-border:  73  69  79;
-  --cluster-text:   230 225 229;
-  --cluster-muted:  202 196 208;
-  --cluster-ring-offset: 28 27 31;
-
-  --accent:       208 188 255;  /* MD3 primary #D0BCFF */
-  --accent-soft:  234 221 255;
-  --accent-glow:  rgba(208,188,255,0.20);
-  --sev-ok:       109 213 140;
-  --sev-info:     130 202 255;
-  --sev-warn:     249 222 123;
-  --sev-high:     255 183 124;
-  --sev-crit:     255 180 171;
-
-  --font-body:    var(--font-roboto), 'Roboto', system-ui, sans-serif;
-  --font-display: var(--font-roboto), 'Roboto', system-ui, sans-serif;
-  --font-mono:    var(--font-jetbrains-mono), 'Roboto Mono', 'Menlo', monospace;
-}
-
-/* ============================================================================
-   MATERIAL LIGHT — MD3 light colour scheme.  Elevation via box-shadow.
-   WCAG AA severity colours on white.
-   ============================================================================ */
-[data-theme="md-light"] {
-  --foreground-rgb:        28,  27,  31;
-  --background-start-rgb: 255, 251, 254;
-  --background-end-rgb:   247, 242, 250;
-
-  --cluster-bg:     255 251 254;
-  --cluster-card:   247 242 250;
-  --cluster-border: 202 196 208;
-  --cluster-text:    28  27  31;
-  --cluster-muted:   73  69  79;
-  --cluster-ring-offset: 255 251 254;
-
-  --accent:      103  80 164;  /* MD3 primary #6750A4 */
-  --accent-soft: 125 103 188;
-  --accent-glow: rgba(103,80,164,0.15);
-  --sev-ok:       20 108  46;
-  --sev-info:      0  97 164;
-  --sev-warn:    118  93  15;
-  --sev-high:    194  83  42;
-  --sev-crit:    179  38  30;
-
-  --font-body:    var(--font-roboto), 'Roboto', system-ui, sans-serif;
-  --font-display: var(--font-roboto), 'Roboto', system-ui, sans-serif;
-  --font-mono:    var(--font-jetbrains-mono), 'Roboto Mono', 'Menlo', monospace;
-}
-
 /* Tailwind's dark: variant gets additional CSS applied by the .dark class
-   toggled via the initial-theme script. globals/Tailwind usage of .dark stays
-   functional across calm-signal/aurora/prism/md-dark. */
+   toggled via the initial-theme script (calm-signal). */
 
 /* ============================================================================
    BODY + FONT FAMILY
@@ -228,59 +110,6 @@ body {
    Gated by prefers-reduced-motion.
    ============================================================================ */
 
-/* Aurora mesh drift -------------------------------------------------------- */
-[data-theme="aurora"] body::before {
-  content: "";
-  position: fixed; inset: -30%;
-  z-index: -2;
-  background:
-    radial-gradient(closest-side at 18% 12%, rgba(160,132,255,0.26), transparent 70%),
-    radial-gradient(closest-side at 82%  6%, rgba(92,242,225,0.18),  transparent 72%),
-    radial-gradient(closest-side at 92% 88%, rgba(255,94,165,0.18),  transparent 70%),
-    radial-gradient(closest-side at  8% 82%, rgba(92,242,225,0.12),  transparent 70%);
-  filter: blur(40px);
-  animation: aurora-drift 24s var(--ease) infinite alternate;
-  pointer-events: none;
-}
-[data-theme="aurora"] body::after {
-  content: "";
-  position: fixed; inset: 0; z-index: -1;
-  background-image: radial-gradient(circle at 1px 1px, rgba(180,195,245,0.04) 1px, transparent 0);
-  background-size: 22px 22px;
-  pointer-events: none;
-}
-@keyframes aurora-drift {
-  0%,100% { transform: translate3d(0, 0, 0)    rotate(0deg); }
-  50%     { transform: translate3d(-4%, 3%, 0) rotate(3deg); }
-}
-
-/* Prism floating orbs ------------------------------------------------------ */
-[data-theme="prism"] body::before {
-  content: "";
-  position: fixed; inset: -10%;
-  z-index: -2;
-  background:
-    radial-gradient(closest-side at 85%  8%, rgba(139, 92,246,0.22), transparent 60%),
-    radial-gradient(closest-side at  8% 88%, rgba(  6,182,212,0.20), transparent 60%),
-    radial-gradient(closest-side at 55% 50%, rgba(255,107,107,0.16), transparent 55%),
-    radial-gradient(closest-side at 95% 92%, rgba(251,191, 36,0.18), transparent 60%);
-  filter: blur(30px) saturate(130%);
-  animation: orb-drift 30s var(--ease) infinite alternate;
-  pointer-events: none;
-}
-[data-theme="prism"] body::after {
-  content: "";
-  position: fixed; inset: 0; z-index: -1;
-  background-image: radial-gradient(circle at 1px 1px, rgba(10,12,26,0.035) 1px, transparent 0);
-  background-size: 22px 22px;
-  pointer-events: none;
-}
-@keyframes orb-drift {
-  0%   { transform: translate3d(0,  0, 0)   rotate(  0deg) scale(1);    }
-  50%  { transform: translate3d(-3%, 4%, 0) rotate(  6deg) scale(1.05); }
-  100% { transform: translate3d(4%, -3%, 0) rotate( -4deg) scale(0.97); }
-}
-
 /* Graphite paper texture --------------------------------------------------- */
 [data-theme="graphite"] body {
   background-image: radial-gradient(circle at 50% 0%, rgba(20,21,22,0.02), transparent 70%);
@@ -290,8 +119,6 @@ body {
 
 /* Reduced motion ----------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="aurora"] body::before,
-  [data-theme="prism"]  body::before { display: none; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
@@ -316,20 +143,7 @@ body {
   font-feature-settings: 'tnum', 'zero';
 }
 
-/* Prism spectrum text — makes hero numbers refract */
-[data-theme="prism"] .spectrum-text {
-  background: linear-gradient(135deg, #ff6b6b, #fbbf24 30%, #10b981 55%, #06b6d4 75%, #8b5cf6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  background-size: 200% 200%;
-  animation: spectrum-shift 12s var(--ease) infinite alternate;
-}
-@keyframes spectrum-shift {
-  0%   { background-position:   0% 50%; }
-  100% { background-position: 100% 50%; }
-}
-/* In other themes, .spectrum-text degrades to plain foreground colour. */
+/* .spectrum-text degrades to plain foreground colour. */
 .spectrum-text { color: rgb(var(--cluster-text)); }
 
 /* ============================================================================
@@ -380,23 +194,6 @@ body {
 }
 
 /* Per-theme primary-button styling (layered overrides) ------------------- */
-[data-theme="prism"] .btn-primary {
-  background: linear-gradient(135deg, #8b5cf6, #ff6b6b 60%, #fbbf24);
-  background-size: 200% 200%;
-  border: none;
-  box-shadow: 0 8px 24px -10px rgba(139,92,246,0.5);
-  animation: btn-gradient-drift 6s var(--ease) infinite alternate;
-}
-@keyframes btn-gradient-drift {
-  0%   { background-position: 0% 0%; }
-  100% { background-position: 100% 100%; }
-}
-[data-theme="aurora"] .btn-primary {
-  background: linear-gradient(135deg,
-    color-mix(in oklab, rgb(var(--accent)) 22%, rgb(var(--cluster-card))),
-    color-mix(in oklab, #a084ff 20%, rgb(var(--cluster-card))));
-  border-color: color-mix(in oklab, rgb(var(--accent)) 48%, transparent);
-}
 [data-theme="graphite"] .btn-primary {
   background: rgb(var(--cluster-text));
   border-color: rgb(var(--cluster-text));
@@ -485,10 +282,8 @@ body {
   @apply hover:shadow-lg hover:border-slate-500;
   @apply hover:-translate-y-0.5;
 }
-[data-theme="graphite"] .card-hover:hover,
-[data-theme="prism"] .card-hover:hover { box-shadow: 0 12px 30px -14px rgba(10,12,26,0.18); }
-[data-theme="calm-signal"] .card-hover:hover,
-[data-theme="aurora"] .card-hover:hover { box-shadow: 0 12px 30px -14px rgba(0,0,0,0.5); }
+[data-theme="graphite"] .card-hover:hover { box-shadow: 0 12px 30px -14px rgba(10,12,26,0.18); }
+[data-theme="calm-signal"] .card-hover:hover { box-shadow: 0 12px 30px -14px rgba(0,0,0,0.5); }
 
 .card-interactive {
   @apply card-hover cursor-pointer;
@@ -499,14 +294,14 @@ body {
    text-slate-400/500 and text-gray-400/500 are dark-mode idioms: on white/
    light-paper backgrounds they render at ~2-3:1 contrast (WCAG fail).
    Remap them to --cluster-muted which is pre-calibrated per theme and
-   reaches ≥4.5:1 on both graphite and prism backgrounds.
-   Dark themes (calm-signal, aurora, md-dark) are unaffected.    */
-:is([data-theme="graphite"], [data-theme="prism"], [data-theme="md-light"]) .text-slate-400,
-:is([data-theme="graphite"], [data-theme="prism"], [data-theme="md-light"]) .text-gray-400 {
+   reaches ≥4.5:1 on graphite backgrounds.
+   Dark theme (calm-signal) is unaffected.                        */
+[data-theme="graphite"] .text-slate-400,
+[data-theme="graphite"] .text-gray-400 {
   color: rgb(var(--cluster-muted));
 }
-:is([data-theme="graphite"], [data-theme="prism"], [data-theme="md-light"]) .text-slate-500,
-:is([data-theme="graphite"], [data-theme="prism"], [data-theme="md-light"]) .text-gray-500 {
+[data-theme="graphite"] .text-slate-500,
+[data-theme="graphite"] .text-gray-500 {
   color: rgb(var(--cluster-muted) / 0.8);
 }
 
@@ -523,12 +318,8 @@ body {
 .glass {
   @apply backdrop-blur-lg;
 }
-[data-theme="calm-signal"] .glass,
-[data-theme="aurora"] .glass,
-[data-theme="md-dark"] .glass { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
-[data-theme="graphite"] .glass,
-[data-theme="prism"] .glass,
-[data-theme="md-light"] .glass { background: rgba(255,255,255,0.72); border: 1px solid rgb(var(--cluster-border)); }
+[data-theme="calm-signal"] .glass { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+[data-theme="graphite"] .glass { background: rgba(255,255,255,0.72); border: 1px solid rgb(var(--cluster-border)); }
 
 /* Pulse animation for live indicators */
 .live-indicator {
@@ -720,100 +511,16 @@ body {
   @apply animate-pulse;
 }
 
-/* ============================================================================
-   PHASE 5 — Material Design 3 component polish
-   Scoped to md-dark / md-light only — no other themes affected.
-   ============================================================================ */
-
-/* Card radius: MD3 spec uses 16px ("large") for content cards */
-[data-theme="md-dark"] .cluster-card,
-[data-theme="md-light"] .cluster-card,
-[data-theme="md-dark"] [class*="rounded-lg"],
-[data-theme="md-light"] [class*="rounded-lg"] {
-  border-radius: 16px;
-}
-
-/* Severity chips — token-driven, WCAG AA on both dark and light MD3 surfaces */
-[data-theme="md-dark"] .severity-critical { background: rgba(var(--sev-crit),0.15); color: rgb(var(--sev-crit)); border-color: rgba(var(--sev-crit),0.35); }
-[data-theme="md-dark"] .severity-high     { background: rgba(var(--sev-high),0.15); color: rgb(var(--sev-high)); border-color: rgba(var(--sev-high),0.35); }
-[data-theme="md-dark"] .severity-medium   { background: rgba(var(--sev-warn),0.15); color: rgb(var(--sev-warn)); border-color: rgba(var(--sev-warn),0.35); }
-[data-theme="md-dark"] .severity-low      { background: rgba(var(--sev-ok),  0.15); color: rgb(var(--sev-ok));   border-color: rgba(var(--sev-ok),  0.35); }
-[data-theme="md-dark"] .severity-info     { background: rgba(var(--sev-info), 0.15); color: rgb(var(--sev-info)); border-color: rgba(var(--sev-info),0.35); }
-
-[data-theme="md-light"] .severity-critical { background: rgba(var(--sev-crit),0.10); color: rgb(var(--sev-crit)); border-color: rgba(var(--sev-crit),0.30); }
-[data-theme="md-light"] .severity-high     { background: rgba(var(--sev-high),0.10); color: rgb(var(--sev-high)); border-color: rgba(var(--sev-high),0.30); }
-[data-theme="md-light"] .severity-medium   { background: rgba(var(--sev-warn),0.10); color: rgb(var(--sev-warn)); border-color: rgba(var(--sev-warn),0.30); }
-[data-theme="md-light"] .severity-low      { background: rgba(var(--sev-ok),  0.10); color: rgb(var(--sev-ok));   border-color: rgba(var(--sev-ok),  0.30); }
-[data-theme="md-light"] .severity-info     { background: rgba(var(--sev-info), 0.10); color: rgb(var(--sev-info)); border-color: rgba(var(--sev-info),0.30); }
-
-/* Card hover elevation — MD3 uses colour tinting (dark) / box-shadow (light) */
-[data-theme="md-dark"] .card-hover:hover  { box-shadow: none; background: rgb(var(--cluster-card)); filter: brightness(1.06); }
-[data-theme="md-light"] .card-hover:hover { box-shadow: var(--cluster-shadow-2, 0 2px 6px rgba(0,0,0,.12)); }
-
-/* Nav active item — MD3 secondary-container pill (28px radius) */
-[data-theme="md-dark"] nav a.bg-blue-600,
-[data-theme="md-light"] nav a.bg-blue-600 {
-  background: rgba(var(--accent), 0.18) !important;
-  color: rgb(var(--accent)) !important;
-  border-radius: 28px;
-}
-[data-theme="md-dark"] nav a[class*="bg-red-600"],
-[data-theme="md-light"] nav a[class*="bg-red-600"],
-[data-theme="md-dark"] nav a[class*="bg-purple-600"],
-[data-theme="md-light"] nav a[class*="bg-purple-600"],
-[data-theme="md-dark"] nav a[class*="bg-green-600"],
-[data-theme="md-light"] nav a[class*="bg-green-600"],
-[data-theme="md-dark"] nav a[class*="bg-teal-600"],
-[data-theme="md-light"] nav a[class*="bg-teal-600"],
-[data-theme="md-dark"] nav a[class*="bg-orange-600"],
-[data-theme="md-light"] nav a[class*="bg-orange-600"],
-[data-theme="md-dark"] nav a[class*="bg-blue-600"],
-[data-theme="md-light"] nav a[class*="bg-blue-600"] {
-  border-radius: 28px;
-}
-
-/* Table rows — MD3 surface hierarchy */
-[data-theme="md-dark"] thead tr,
-[data-theme="md-light"] thead tr {
-  background: rgb(var(--cluster-card));
-}
-[data-theme="md-dark"] tbody tr:hover,
-[data-theme="md-light"] tbody tr:hover {
-  background: rgba(var(--accent), 0.08);
-}
-
-/* ============================================================================
-   LIGHT-THEME DARK-PANEL REMEDIATION
-   Pages pre-dating the theme system use hardcoded dark Tailwind classes
-   (bg-gray-800, bg-gray-900, text-white, etc.).  These overrides remap the
-   most common patterns to cluster tokens on light themes so they stay readable.
-
-   Technique: [class*="X"] matches any element whose class attribute contains
-   substring X — catches bg-gray-800, bg-gray-800/50, bg-gray-800/30, etc.
-   Scoped by element type (div/section/span) so `hover:bg-gray-700` on <tr>
-   elements doesn't get a forced background in their non-hover default state.
-   ============================================================================ */
-
-/* All text inputs/selects/textareas use theme tokens in light themes ---------- */
+/* All text inputs/selects/textareas use theme tokens in light theme ----------- */
 [data-theme="graphite"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="color"]),
 [data-theme="graphite"] select,
-[data-theme="graphite"] textarea,
-[data-theme="prism"]    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="color"]),
-[data-theme="prism"]    select,
-[data-theme="prism"]    textarea,
-[data-theme="md-light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="color"]),
-[data-theme="md-light"] select,
-[data-theme="md-light"] textarea {
+[data-theme="graphite"] textarea {
   background-color: rgb(var(--cluster-card)) !important;
   color: rgb(var(--cluster-text)) !important;
   border-color: rgb(var(--cluster-border)) !important;
 }
 [data-theme="graphite"] input::placeholder,
-[data-theme="graphite"] textarea::placeholder,
-[data-theme="prism"]    input::placeholder,
-[data-theme="prism"]    textarea::placeholder,
-[data-theme="md-light"] input::placeholder,
-[data-theme="md-light"] textarea::placeholder {
+[data-theme="graphite"] textarea::placeholder {
   color: rgb(var(--cluster-muted)) !important;
   opacity: 1;
 }
@@ -834,7 +541,7 @@ body {
 /* ============================================================================
    GLASS SHELL (issue #14) — light-first glassmorphism foundation.
    Theme-aware by construction: every colour comes from the cluster-* token
-   set, so graphite/calm-signal/aurora/prism all get correct treatment.
+   set, so graphite and calm-signal both get correct treatment.
    ============================================================================ */
 
 /* Aurora field: fixed pastel blobs behind all app content. Negative z keeps

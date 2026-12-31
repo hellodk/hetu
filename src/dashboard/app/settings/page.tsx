@@ -45,17 +45,23 @@ interface LBConfig {
 
 const BLANK_LB: LBConfig = { name: '', type: 'alb', bucket: '', prefix: '', region: '', pollIntervalSeconds: 60 }
 
-type ThemeChoice = 'graphite' | 'calm-signal' | 'aurora' | 'prism' | 'auto' | 'md-dark' | 'md-light'
+type ThemeChoice = 'graphite' | 'calm-signal' | 'auto'
 
 const THEMES: { id: ThemeChoice; label: string; bg: string; accent: string; dark: boolean }[] = [
-  { id: 'graphite',    label: 'Graphite',       bg: '#F5F3EE', accent: '#2732A8', dark: false },
-  { id: 'calm-signal', label: 'Calm Signal',    bg: '#07080B', accent: '#7C6CFF', dark: true  },
-  { id: 'aurora',      label: 'Aurora',         bg: '#06060E', accent: '#5CF2E1', dark: true  },
-  { id: 'prism',       label: 'Prism',          bg: '#FFFFFF', accent: '#8B5CF6', dark: false },
-  { id: 'md-dark',     label: 'Material Dark',  bg: '#1C1B1F', accent: '#D0BCFF', dark: true  },
-  { id: 'md-light',    label: 'Material Light', bg: '#FFFBFE', accent: '#6750A4', dark: false },
-  { id: 'auto',        label: 'System',         bg: 'linear-gradient(135deg, #F5F3EE 50%, #07080B 50%)', accent: '#888', dark: false },
+  { id: 'graphite',    label: 'Graphite',    bg: '#F5F3EE', accent: '#2732A8', dark: false },
+  { id: 'calm-signal', label: 'Calm Signal', bg: '#07080B', accent: '#7C6CFF', dark: true  },
+  { id: 'auto',        label: 'System',      bg: 'linear-gradient(135deg, #F5F3EE 50%, #07080B 50%)', accent: '#888', dark: false },
 ]
+
+const LEGACY_THEME_MIGRATION: Record<string, ThemeChoice> = {
+  light:      'graphite',
+  prism:      'graphite',
+  'md-light': 'graphite',
+  dark:       'calm-signal',
+  aurora:     'calm-signal',
+  'md-dark':  'calm-signal',
+  system:     'auto',
+}
 
 export default function SettingsPage() {
   const [llmConfig, setLlmConfig] = useState<LLMConfig | null>(null)
@@ -82,8 +88,10 @@ export default function SettingsPage() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    const stored = localStorage.getItem('ci_theme') as ThemeChoice | null
-    if (stored && THEMES.some(t => t.id === stored)) setThemeState(stored)
+    const stored = localStorage.getItem('ci_theme')
+    if (!stored) return
+    if (LEGACY_THEME_MIGRATION[stored]) setThemeState(LEGACY_THEME_MIGRATION[stored])
+    else if (THEMES.some(t => t.id === stored)) setThemeState(stored as ThemeChoice)
   }, [])
 
   useEffect(() => {
@@ -104,7 +112,7 @@ export default function SettingsPage() {
       ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'calm-signal' : 'graphite')
       : choice
     document.documentElement.setAttribute('data-theme', resolved)
-    document.documentElement.classList.toggle('dark', !['graphite', 'prism', 'md-light'].includes(resolved))
+    document.documentElement.classList.toggle('dark', resolved !== 'graphite')
   }
 
   // Editable form state (separate from server state)
