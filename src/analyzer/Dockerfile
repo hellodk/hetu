@@ -17,7 +17,9 @@ WORKDIR /app/src/analyzer
 # VERSION comes from the repo VERSION file via --build-arg (scripts/ci);
 # default "dev" keeps local builds honest instead of faking a semver.
 ARG VERSION=dev
-RUN GOWORK=off CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+RUN GOWORK=off CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -ldflags="-w -s -X main.version=${VERSION}" \
     -o /analyzer .
 

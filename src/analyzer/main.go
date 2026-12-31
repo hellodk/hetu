@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -1020,6 +1021,14 @@ func (a *Analyzer) ingestWarningEventsAsErrors(events []types.TelemetryEvent) {
 		if evt.Type != "Warning" {
 			continue
 		}
+		sourceID := evt.ID
+		if sourceID != "" {
+			sourceID = sourceID + "|" + evt.Timestamp.UTC().Format(time.RFC3339Nano)
+		} else {
+			sourceID = fmt.Sprintf("%s/%s/%s/%s/%s",
+				evt.Reason, evt.InvolvedObject.Namespace, evt.InvolvedObject.Name,
+				evt.Timestamp.UTC().Format(time.RFC3339Nano), evt.Message)
+		}
 		a.errorAggregator.Ingest(IngestEvent{
 			Timestamp:   evt.Timestamp,
 			Namespace:   evt.InvolvedObject.Namespace,
@@ -1029,6 +1038,7 @@ func (a *Analyzer) ingestWarningEventsAsErrors(events []types.TelemetryEvent) {
 			Message:     evt.Message,
 			Reason:      evt.Reason,
 			Fingerprint: fmt.Sprintf("%s/%s/%s", evt.Reason, evt.InvolvedObject.Namespace, evt.InvolvedObject.Name),
+			SourceID:    sourceID,
 		})
 	}
 }
@@ -1086,7 +1096,7 @@ func (a *Analyzer) runAnalysis(ctx context.Context) {
 	prelim := a.buildHealthReport(events, metrics, nil)
 	prelim.Status = a.buildReportStatus(prelim.Scores != nil)
 	a.recordAnalysisOutcome(nil)
-	a.publishReport(prelim)
+	a.publishPreliminaryReport(prelim)
 
 	// Feed warning events into the ErrorAggregator so the Errors page shows
 	// K8s-native error patterns (CrashLoopBackOff, OOMKilled, etc.) without
@@ -1229,6 +1239,19 @@ func (a *Analyzer) broadcastReport(report *types.ClusterHealthReport) {
 			// Client slow, drop the report
 		}
 	}
+}
+
+// publishPreliminaryReport broadcasts a telemetry-only report for cold-start
+// responsiveness without adding it to reportHistory or overwriting a completed
+// latestReport (which would cause same-cycle trend comparisons).
+func (a *Analyzer) publishPreliminaryReport(report *types.ClusterHealthReport) {
+	a.reportMu.Lock()
+	if a.latestReport == nil {
+		a.latestReport = report
+	}
+	a.reportMu.Unlock()
+	a.ready.Store(true)
+	a.broadcastReport(report)
 }
 
 // publishReport stores a report as the latest report, appends to history,
@@ -1851,10 +1874,42 @@ func (a *Analyzer) buildHealthReport(events []types.TelemetryEvent, metrics []ty
 	// previously left at its zero value in live mode, so the dashboard
 	// always showed totalNamespaces:0 even with a populated report.
 	report.Summary.TotalNamespaces = len(report.Summary.Namespaces)
-	report.Summary.HealthyPods = report.Summary.TotalPods - len(report.TopIssues)
-	if report.Summary.HealthyPods < 0 {
-		report.Summary.HealthyPods = 0
+	// Compute HealthyPods from observed pod health scanner data when available,
+	// falling back to counting distinct pods with warning events rather than
+	// subtracting len(report.TopIssues) (LLM findings != unhealthy pods).
+	unhealthyPods := 0
+	var phReport *PodHealthReport
+	if a.podHealthScanner != nil {
+		a.podHealthScanner.mu.RLock()
+		phReport = a.podHealthScanner.report
+		a.podHealthScanner.mu.RUnlock()
 	}
+	if phReport != nil && phReport.TotalPods > 0 {
+		report.Summary.HealthyPods = phReport.HealthyPods
+		if report.Summary.HealthyPods > report.Summary.TotalPods {
+			report.Summary.HealthyPods = report.Summary.TotalPods
+		}
+		if report.Summary.HealthyPods < 0 {
+			report.Summary.HealthyPods = 0
+		}
+		unhealthyPods = report.Summary.TotalPods - report.Summary.HealthyPods
+	} else {
+		warnPods := make(map[string]struct{})
+		for _, evt := range events {
+			if evt.Type == "Warning" && evt.InvolvedObject.Kind == "Pod" {
+				key := evt.InvolvedObject.Namespace + "/" + evt.InvolvedObject.Name
+				if _, ok := latestPods[key]; ok {
+					warnPods[key] = struct{}{}
+				}
+			}
+		}
+		unhealthyPods = len(warnPods)
+		report.Summary.HealthyPods = report.Summary.TotalPods - unhealthyPods
+		if report.Summary.HealthyPods < 0 {
+			report.Summary.HealthyPods = 0
+		}
+	}
+	report.Summary.UnhealthyPods = unhealthyPods
 
 	return report
 }
@@ -3110,7 +3165,26 @@ func (a *Analyzer) Stop() {
 	a.wg.Wait()
 }
 
+func runHealthcheck(port int) int {
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/healthz", port))
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return 0
+	}
+	return 1
+}
+
 func main() {
+	healthcheck := flag.Bool("healthcheck", false, "probe local /healthz endpoint and exit")
+	flag.Parse()
+	if *healthcheck {
+		os.Exit(runHealthcheck(getEnvIntOrDefault("API_PORT", 8080)))
+	}
+
 	// Configure logging
 	logger.InitWithService(os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"), "hetu-analyzer")
 

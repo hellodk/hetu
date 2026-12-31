@@ -258,8 +258,8 @@ stores:
   redis:
     bundled: false
     # standalone: deploy a lean redis:7-alpine StatefulSet instead of Bitnami sub-chart.
-    # Set bundled=false and standalone=true to use it.
-    standalone: true
+    # Disabled by default until Redis is wired into the operational path.
+    standalone: false
     image:
       repository: redis
       tag: "7-alpine"
