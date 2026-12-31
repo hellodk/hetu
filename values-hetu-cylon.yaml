@@ -37,7 +37,7 @@ collector:
 analyzer:
   image:
     repository: docker.io/hellodk/hetu-analyzer
-    tag: "7.7.2-chattools"
+    tag: "7.7.3-chattools"
     pullPolicy: IfNotPresent
   nodeSelector:
     kubernetes.io/hostname: cylon
