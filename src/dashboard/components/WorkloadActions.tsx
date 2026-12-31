@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { getApiUrl } from '@/lib/api'
-import { Scale, RefreshCw, Trash2, X, AlertTriangle } from 'lucide-react'
+import { Scale, RefreshCw, Trash2, AlertTriangle } from 'lucide-react'
+import { Modal } from '@/components/Modal'
 
 interface Props {
   kind: string
@@ -75,7 +76,7 @@ export function WorkloadActions({ kind, group, version, namespace, name, current
 
       {/* Scale modal */}
       {modal === 'scale' && (
-        <Modal onClose={() => setModal(null)} title="Scale Deployment">
+        <Modal isOpen onClose={() => setModal(null)} title={`Scale ${kind}`} size="sm">
           <div className="space-y-4">
             <div>
               <label className="block text-sm text-cluster-muted mb-1">Replicas</label>
@@ -105,7 +106,7 @@ export function WorkloadActions({ kind, group, version, namespace, name, current
 
       {/* Restart modal */}
       {modal === 'restart' && (
-        <Modal onClose={() => setModal(null)} title="Restart Deployment">
+        <Modal isOpen onClose={() => setModal(null)} title={`Restart ${kind}`} size="sm">
           <div className="space-y-4">
             <p className="text-sm text-cluster-muted">
               This will perform a rolling restart of <span className="text-cluster-text font-medium">{name}</span> by
@@ -128,7 +129,7 @@ export function WorkloadActions({ kind, group, version, namespace, name, current
 
       {/* Delete modal */}
       {modal === 'delete' && (
-        <Modal onClose={() => setModal(null)} title="Delete Resource">
+        <Modal isOpen onClose={() => setModal(null)} title="Delete Resource" size="sm">
           <div className="space-y-4">
             <div className="flex items-start gap-3 p-3 bg-sev-crit/10 border border-sev-crit/30 rounded-lg">
               <AlertTriangle className="w-5 h-5 text-sev-crit shrink-0 mt-0.5" />
@@ -164,28 +165,5 @@ export function WorkloadActions({ kind, group, version, namespace, name, current
         </Modal>
       )}
     </>
-  )
-}
-
-function Modal({ onClose, title, children }: { onClose: () => void; title: string; children: React.ReactNode }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onKeyDown={e => { if (e.key === 'Escape') onClose() }}
-    >
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="relative glass-panel border border-cluster-border rounded-2xl shadow-xl w-full max-w-md p-6 modal-content">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-cluster-text">{title}</h3>
-          <button onClick={onClose} aria-label="Close modal" className="text-cluster-muted hover:text-cluster-text">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   )
 }

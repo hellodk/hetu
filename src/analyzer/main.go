@@ -2073,6 +2073,7 @@ func (a *Analyzer) serveAPI() {
 		a.securityScanner.RegisterRoutes(mux)
 	}
 	mux.HandleFunc("GET /api/v1/security/vulnerabilities", a.handleTrivyVulnerabilities)
+	mux.HandleFunc("GET /api/v1/system/capabilities", a.handleSystemCapabilities)
 
 	// v7 Phase 10: Pod health routes
 	if a.podHealthScanner != nil {
