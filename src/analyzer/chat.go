@@ -473,8 +473,22 @@ func heuristicPlan(message, namespace string) chatPlan {
 		add("list_recommendations", map[string]any{"limit": 5})
 		matched = true
 	}
+	if containsAny(l, "issue", "problem", "wrong", "fail", "broken", "unhealthy", "outage", "why") {
+		add("get_cluster_health", nil)
+		add("list_incidents", map[string]any{"limit": 5})
+		args := map[string]any{"limit": 5}
+		if namespace != "" {
+			args["namespace"] = namespace
+		}
+		add("list_error_groups", args)
+		add("get_pods", map[string]any{"namespace": namespace})
+		matched = true
+	}
 	if containsAny(l, "health", "score", "status", "overall", "summary") || !matched {
 		add("get_cluster_health", nil)
+		add("list_incidents", map[string]any{"limit": 5})
+		add("list_error_groups", map[string]any{"limit": 5})
+		add("get_pods", map[string]any{"namespace": namespace})
 	}
 	return p
 }
@@ -637,7 +651,7 @@ Guidelines:
 - When you reference a fact, cite its source inline, e.g. [docs/SCORING_SYSTEM.md] or [incident #42] or [tool:get_pods].
 - Never invent pod names, metrics, or incident IDs that are not in the context.
 - All your actions are read-only; when suggesting changes, give the exact kubectl/YAML but do not claim to have executed anything.
-- Output formatting: whenever listing pods, error groups, incidents, security findings, or recommendations (2+ items), ALWAYS format them as a compact Markdown table (e.g. | Namespace | Pod | Status | Restarts | Reason |). Never dump raw multi-line lists when a table fits.
+- Output formatting: NEVER output raw JSON objects (no { "root_cause": ... }) or code-fenced JSON as your answer — always write concise readable Markdown with short headings (**Root cause**, **Evidence**, **Next steps**), bullet points, and tables when listing 2+ items (e.g. | Namespace | Pod | Status | Restarts | Reason |).
 - Evidence-first diagnosis: reach failure causes only from observed evidence in the retrieved context — container Waiting reason/message, pod events, termination exit codes and log lines. Common mappings: CreateContainerConfigError → a Secret/env key or volume reference cannot be resolved (quote the event message naming the missing key); ImagePullBackOff → image/registry/storage problem; CrashLoopBackOff → the app exits before it is ready — quote the termination reason and exit code and read logs --previous; ProgressDeadlineExceeded → the rollout cannot become healthy; BackoffLimitExceeded → the Job kept failing (report failed count). Never attribute a workload failure to an aggregate health/security/cost score or to node counts unless that connection is present in the evidence. If the evidence is missing, say exactly what could not be verified and which kubectl command would reveal it.`
 
 // streamAnswer streams the final completion. It supports OpenAI-compatible and

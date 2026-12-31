@@ -1,10 +1,45 @@
 'use client'
 
 import { useRef, useState, useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import { MessageSquare, X, Send, Square, Wrench, BookMarked } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { streamChat, type ChatToolEvent } from '@/lib/chat'
+import { streamChat, type ChatToolEvent, type ChatScope } from '@/lib/chat'
+
+function formatAssistantContent(raw: string): string {
+  const trimmed = raw.trim()
+  const unwrapped = trimmed.startsWith('```')
+    ? trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+    : trimmed
+  if (!unwrapped.startsWith('{') || !unwrapped.endsWith('}')) return raw
+  try {
+    const obj = JSON.parse(unwrapped) as Record<string, unknown>
+    if (typeof obj !== 'object' || obj === null) return raw
+    const parts: string[] = []
+    if (typeof obj.root_cause === 'string' && obj.root_cause.trim()) {
+      parts.push(`**Root cause**\n\n${obj.root_cause.trim()}`)
+    }
+    if (Array.isArray(obj.evidence) && obj.evidence.length > 0) {
+      parts.push(`**Evidence**\n\n${obj.evidence.map(e => `- ${String(e)}`).join('\n')}`)
+    }
+    if (Array.isArray(obj.recommendations) && obj.recommendations.length > 0) {
+      parts.push(`**Next steps**\n\n${obj.recommendations.map(r => `- ${String(r)}`).join('\n')}`)
+    }
+    return parts.length > 0 ? parts.join('\n\n') : raw
+  } catch {
+    return raw
+  }
+}
+
+function deriveScopeFromPath(pathname: string | null): ChatScope | undefined {
+  if (!pathname) return undefined
+  const incMatch = pathname.match(/^\/incidents\/(\d+)/)
+  if (incMatch) return { incidentId: Number(incMatch[1]) }
+  const wlMatch = pathname.match(/^\/workloads\/[^/]+\/([^/]+)\//)
+  if (wlMatch) return { namespace: decodeURIComponent(wlMatch[1]) }
+  return undefined
+}
 
 // Shape emitted by the analyzer's SSE `citation` frames (analyzer/chat_tools.go).
 interface ChatCitation {
@@ -28,6 +63,7 @@ interface ChatTurn {
  * Glass styling per issue #14 (light-first, token-driven).
  */
 export function ChatWidget() {
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const [input, setInput] = useState('')
@@ -115,6 +151,7 @@ export function ChatWidget() {
           },
         },
         controller.signal,
+        deriveScopeFromPath(pathname),
       )
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -207,7 +244,7 @@ export function ChatWidget() {
               )}
               <div className="msg-rise max-w-[92%] rounded-xl rounded-bl-sm bg-cluster-bg/70 border border-cluster-border/60 px-3 py-2 text-sm text-cluster-text prose-chat break-words shadow-sm">
                 {t.content ? (
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{t.content}</ReactMarkdown>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatAssistantContent(t.content)}</ReactMarkdown>
                 ) : null}
                 {t.error && (
                   <p className="mt-1 text-xs text-[color:rgb(var(--sev-crit))]">{t.error}</p>
