@@ -29,8 +29,9 @@ func (a *Analyzer) handleSystemCapabilities(w http.ResponseWriter, r *http.Reque
 			"devBypass":  authMode == "dev-bypass",
 		},
 		"persistence": map[string]any{
-			"postgresConnected": a.pgPersister != nil,
-			"postgresRequired":  os.Getenv("POSTGRES_REQUIRED") == "true",
+			"postgresConnected":   a.pgPersister != nil,
+			"postgresRequired":    os.Getenv("POSTGRES_REQUIRED") == "true",
+			"clickhouseConnected": a.chAnalytics != nil,
 		},
 		"ha": map[string]any{
 			"leaderElectionEnabled": leaderElectionEnabled(),
@@ -38,9 +39,9 @@ func (a *Analyzer) handleSystemCapabilities(w http.ResponseWriter, r *http.Reque
 		"integrations": map[string]any{
 			"trivyEndpoint": "/api/v1/security/vulnerabilities",
 			"multiCluster":  false,
-			"clickhouse":    false,
-			"vpcFlowLogs":   false,
-			"cloudTrail":    false,
+			"clickhouse":    a.chAnalytics != nil,
+			"vpcFlowLogs":   a.awsNetwork != nil,
+			"cloudTrail":    a.awsNetwork != nil,
 		},
 	})
 }
