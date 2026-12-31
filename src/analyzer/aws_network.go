@@ -10,6 +10,11 @@ import (
 	"time"
 )
 
+const (
+	maxAWSIngestBytes = 4 << 20 // 4 MiB request body limit
+	maxAWSBatchItems  = 5000
+)
+
 // VPCFlowRecord represents a parsed AWS VPC Flow Log v2 record.
 type VPCFlowRecord struct {
 	Version     int    `json:"version"`
@@ -24,7 +29,7 @@ type VPCFlowRecord struct {
 	Bytes       int64  `json:"bytes"`
 	Start       int64  `json:"start"`
 	End         int64  `json:"end"`
-	Action      string `json:"action"` // ACCEPT | REJECT
+	Action      string `json:"action"` // ACCEPT | REJECT | -
 	LogStatus   string `json:"logStatus"`
 	SrcPod      string `json:"srcPod,omitempty"`
 	DstPod      string `json:"dstPod,omitempty"`
@@ -62,6 +67,20 @@ func NewAWSNetworkAnalyzer(maxEntries int) *AWSNetworkAnalyzer {
 	}
 }
 
+func parseOptionalInt(s string) (int, error) {
+	if s == "-" {
+		return 0, nil
+	}
+	return strconv.Atoi(s)
+}
+
+func parseOptionalInt64(s string) (int64, error) {
+	if s == "-" {
+		return 0, nil
+	}
+	return strconv.ParseInt(s, 10, 64)
+}
+
 // ParseVPCFlowLogLine parses a standard 14-field AWS VPC Flow Log v2 record.
 func ParseVPCFlowLogLine(line string) (*VPCFlowRecord, error) {
 	fields := strings.Fields(strings.TrimSpace(line))
@@ -72,32 +91,57 @@ func ParseVPCFlowLogLine(line string) (*VPCFlowRecord, error) {
 		return nil, fmt.Errorf("header line")
 	}
 	ver, err := strconv.Atoi(fields[0])
+	if err != nil || ver < 2 {
+		return nil, fmt.Errorf("invalid flow log version %q", fields[0])
+	}
+	srcPort, err := parseOptionalInt(fields[5])
 	if err != nil {
-		return nil, fmt.Errorf("invalid version: %w", err)
+		return nil, fmt.Errorf("invalid srcPort %q: %w", fields[5], err)
 	}
-	parseInt := func(s string) int {
-		n, _ := strconv.Atoi(s)
-		return n
+	dstPort, err := parseOptionalInt(fields[6])
+	if err != nil {
+		return nil, fmt.Errorf("invalid dstPort %q: %w", fields[6], err)
 	}
-	parseInt64 := func(s string) int64 {
-		n, _ := strconv.ParseInt(s, 10, 64)
-		return n
+	proto, err := parseOptionalInt(fields[7])
+	if err != nil {
+		return nil, fmt.Errorf("invalid protocol %q: %w", fields[7], err)
 	}
+	packets, err := parseOptionalInt64(fields[8])
+	if err != nil {
+		return nil, fmt.Errorf("invalid packets %q: %w", fields[8], err)
+	}
+	byteCount, err := parseOptionalInt64(fields[9])
+	if err != nil {
+		return nil, fmt.Errorf("invalid bytes %q: %w", fields[9], err)
+	}
+	startTS, err := parseOptionalInt64(fields[10])
+	if err != nil {
+		return nil, fmt.Errorf("invalid start %q: %w", fields[10], err)
+	}
+	endTS, err := parseOptionalInt64(fields[11])
+	if err != nil {
+		return nil, fmt.Errorf("invalid end %q: %w", fields[11], err)
+	}
+	action := strings.ToUpper(fields[12])
+	if action != "ACCEPT" && action != "REJECT" && action != "-" {
+		return nil, fmt.Errorf("invalid action %q", fields[12])
+	}
+	logStatus := strings.ToUpper(fields[13])
 	return &VPCFlowRecord{
 		Version:     ver,
 		AccountID:   fields[1],
 		InterfaceID: fields[2],
 		SrcAddr:     fields[3],
 		DstAddr:     fields[4],
-		SrcPort:     parseInt(fields[5]),
-		DstPort:     parseInt(fields[6]),
-		Protocol:    parseInt(fields[7]),
-		Packets:     parseInt64(fields[8]),
-		Bytes:       parseInt64(fields[9]),
-		Start:       parseInt64(fields[10]),
-		End:         parseInt64(fields[11]),
-		Action:      strings.ToUpper(fields[12]),
-		LogStatus:   fields[13],
+		SrcPort:     srcPort,
+		DstPort:     dstPort,
+		Protocol:    proto,
+		Packets:     packets,
+		Bytes:       byteCount,
+		Start:       startTS,
+		End:         endTS,
+		Action:      action,
+		LogStatus:   logStatus,
 	}, nil
 }
 
@@ -136,24 +180,24 @@ func ParseCloudTrailEvent(raw []byte) (*CloudTrailEvent, error) {
 	}, nil
 }
 
-// CorrelateFlowWithPods enriches flow records with source/destination pod names.
-func CorrelateFlowWithPods(records []VPCFlowRecord, podIPMap map[string]string) []VPCFlowRecord {
-	out := make([]VPCFlowRecord, len(records))
-	for i, r := range records {
-		r.SrcPod = podIPMap[r.SrcAddr]
-		r.DstPod = podIPMap[r.DstAddr]
-		out[i] = r
+func trimSlice[T any](items []T, maxEntries int) []T {
+	if len(items) <= maxEntries {
+		return items
 	}
+	out := make([]T, maxEntries)
+	copy(out, items[len(items)-maxEntries:])
 	return out
 }
 
-func (n *AWSNetworkAnalyzer) IngestFlowLines(lines []string, podIPMap map[string]string) int {
+func (n *AWSNetworkAnalyzer) IngestFlowLines(lines []string, podIPMap map[string]string) (int, int) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	ingested := 0
+	skipped := 0
 	for _, line := range lines {
 		rec, err := ParseVPCFlowLogLine(line)
 		if err != nil {
+			skipped++
 			continue
 		}
 		if podIPMap != nil {
@@ -163,19 +207,15 @@ func (n *AWSNetworkAnalyzer) IngestFlowLines(lines []string, podIPMap map[string
 		n.flows = append(n.flows, *rec)
 		ingested++
 	}
-	if len(n.flows) > n.maxEntries {
-		n.flows = n.flows[len(n.flows)-n.maxEntries:]
-	}
-	return ingested
+	n.flows = trimSlice(n.flows, n.maxEntries)
+	return ingested, skipped
 }
 
 func (n *AWSNetworkAnalyzer) IngestCloudTrail(events []CloudTrailEvent) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.trail = append(n.trail, events...)
-	if len(n.trail) > n.maxEntries {
-		n.trail = n.trail[len(n.trail)-n.maxEntries:]
-	}
+	n.trail = trimSlice(n.trail, n.maxEntries)
 }
 
 func (n *AWSNetworkAnalyzer) Summary() map[string]any {
@@ -221,36 +261,65 @@ func (n *AWSNetworkAnalyzer) Summary() map[string]any {
 	}
 }
 
+func writeJSONError(w http.ResponseWriter, status int, code, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"error": map[string]any{
+			"code":    code,
+			"message": message,
+		},
+	})
+}
+
 func (n *AWSNetworkAnalyzer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/aws/flowlogs/ingest", func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxAWSIngestBytes)
 		var req struct {
 			Lines  []string          `json:"lines"`
 			PodIPs map[string]string `json:"podIps"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeJSONError(w, http.StatusBadRequest, "invalid_request", err.Error())
 			return
 		}
-		count := n.IngestFlowLines(req.Lines, req.PodIPs)
-		writeJSON(w, map[string]any{"ingested": count})
+		if len(req.Lines) > maxAWSBatchItems {
+			writeJSONError(w, http.StatusBadRequest, "batch_too_large", fmt.Sprintf("max %d lines per request", maxAWSBatchItems))
+			return
+		}
+		if len(req.PodIPs) > maxAWSBatchItems {
+			writeJSONError(w, http.StatusBadRequest, "batch_too_large", fmt.Sprintf("max %d podIps per request", maxAWSBatchItems))
+			return
+		}
+		ingested, skipped := n.IngestFlowLines(req.Lines, req.PodIPs)
+		writeJSON(w, map[string]any{"ingested": ingested, "skipped": skipped})
 	})
 
 	mux.HandleFunc("POST /api/v1/aws/cloudtrail/ingest", func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxAWSIngestBytes)
 		var req struct {
 			Records []json.RawMessage `json:"records"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeJSONError(w, http.StatusBadRequest, "invalid_request", err.Error())
+			return
+		}
+		if len(req.Records) > maxAWSBatchItems {
+			writeJSONError(w, http.StatusBadRequest, "batch_too_large", fmt.Sprintf("max %d records per request", maxAWSBatchItems))
 			return
 		}
 		parsed := make([]CloudTrailEvent, 0, len(req.Records))
+		skipped := 0
 		for _, raw := range req.Records {
-			if ev, err := ParseCloudTrailEvent(raw); err == nil {
-				parsed = append(parsed, *ev)
+			ev, err := ParseCloudTrailEvent(raw)
+			if err != nil {
+				skipped++
+				continue
 			}
+			parsed = append(parsed, *ev)
 		}
 		n.IngestCloudTrail(parsed)
-		writeJSON(w, map[string]any{"ingested": len(parsed)})
+		writeJSON(w, map[string]any{"ingested": len(parsed), "skipped": skipped})
 	})
 
 	mux.HandleFunc("GET /api/v1/aws/network/summary", func(w http.ResponseWriter, _ *http.Request) {

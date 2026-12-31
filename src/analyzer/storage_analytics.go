@@ -7,13 +7,21 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/rs/zerolog/log"
 )
+
+var validClickHouseDBRe = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+func isValidClickHouseDB(name string) bool {
+	return validClickHouseDBRe.MatchString(name)
+}
 
 // ClickHouseAnalytics provides a lightweight HTTP-based ClickHouse client for
 // high-volume error and LB-log analytics without requiring extra heavy driver
@@ -31,8 +39,8 @@ type ClickHouseAnalytics struct {
 }
 
 // OpenClickHouseAnalyticsFromEnv connects to CLICKHOUSE_URL when set, verifies
-// /ping, and ensures MergeTree tables exist. Returns nil when unconfigured or
-// unreachable.
+// /ping, and ensures MergeTree tables exist. Returns nil when unconfigured,
+// invalid, or unreachable.
 func OpenClickHouseAnalyticsFromEnv(ctx context.Context) *ClickHouseAnalytics {
 	endpoint := strings.TrimRight(strings.TrimSpace(os.Getenv("CLICKHOUSE_URL")), "/")
 	if endpoint == "" {
@@ -41,6 +49,10 @@ func OpenClickHouseAnalyticsFromEnv(ctx context.Context) *ClickHouseAnalytics {
 	db := strings.TrimSpace(os.Getenv("CLICKHOUSE_DB"))
 	if db == "" {
 		db = "hetu"
+	}
+	if !isValidClickHouseDB(db) {
+		log.Error().Str("database", db).Msg("clickhouse: invalid CLICKHOUSE_DB identifier; refusing to connect")
+		return nil
 	}
 	ch := &ClickHouseAnalytics{
 		endpoint: endpoint,
@@ -57,7 +69,8 @@ func OpenClickHouseAnalyticsFromEnv(ctx context.Context) *ClickHouseAnalytics {
 		return nil
 	}
 	if err := ch.EnsureSchema(ctx); err != nil {
-		log.Warn().Err(err).Msg("clickhouse: schema bootstrap failed")
+		log.Warn().Err(err).Msg("clickhouse: schema bootstrap failed; disabling analytics store")
+		return nil
 	}
 	log.Info().Str("endpoint", endpoint).Str("database", db).Msg("clickhouse: analytics store connected")
 	return ch
@@ -68,12 +81,18 @@ func (c *ClickHouseAnalytics) Ping(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if c.user != "" {
+		req.SetBasicAuth(c.user, c.password)
+	}
 	resp, err := c.client.Do(req)
 	if err != nil {
 		c.setHealth(false)
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode != http.StatusOK {
 		c.setHealth(false)
 		return fmt.Errorf("clickhouse ping returned %d", resp.StatusCode)
@@ -83,6 +102,9 @@ func (c *ClickHouseAnalytics) Ping(ctx context.Context) error {
 }
 
 func (c *ClickHouseAnalytics) EnsureSchema(ctx context.Context) error {
+	if !isValidClickHouseDB(c.database) {
+		return fmt.Errorf("invalid clickhouse database identifier %q", c.database)
+	}
 	queries := []string{
 		fmt.Sprintf("CREATE DATABASE IF NOT EXISTS %s", c.database),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s.hetu_error_events (
@@ -116,6 +138,9 @@ func (c *ClickHouseAnalytics) EnsureSchema(ctx context.Context) error {
 }
 
 func (c *ClickHouseAnalytics) InsertErrorEvent(ctx context.Context, cluster string, evt IngestEvent) error {
+	if !isValidClickHouseDB(c.database) {
+		return fmt.Errorf("invalid clickhouse database identifier %q", c.database)
+	}
 	row := map[string]any{
 		"ts":          evt.Timestamp.UTC().Format("2006-01-02 15:04:05.000"),
 		"cluster":     cluster,
@@ -141,12 +166,12 @@ func (c *ClickHouseAnalytics) exec(ctx context.Context, query string) error {
 
 func (c *ClickHouseAnalytics) execWithBody(ctx context.Context, query string, body []byte) error {
 	var rdr io.Reader = strings.NewReader(query)
-	url := c.endpoint + "/"
-	if body != nil {
+	targetURL := c.endpoint + "/"
+	if len(body) > 0 {
 		rdr = bytes.NewReader(body)
-		url = c.endpoint + "/?query=" + strings.ReplaceAll(query, " ", "%20")
+		targetURL = c.endpoint + "/?query=" + url.QueryEscape(query)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, rdr)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, rdr)
 	if err != nil {
 		return err
 	}
@@ -158,7 +183,10 @@ func (c *ClickHouseAnalytics) execWithBody(ctx context.Context, query string, bo
 		c.setHealth(false)
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		c.setHealth(false)
