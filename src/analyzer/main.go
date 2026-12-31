@@ -2077,6 +2077,7 @@ func (a *Analyzer) serveAPI() {
 	mux.HandleFunc("GET /api/v1/security/vulnerabilities", a.handleTrivyVulnerabilities)
 	mux.HandleFunc("GET /api/v1/system/capabilities", a.handleSystemCapabilities)
 	mux.HandleFunc("GET /api/v1/storage/status", a.handleStorageStatus)
+	mux.HandleFunc("GET /api/v1/storage/errors", a.handleStorageErrors)
 	if a.awsNetwork != nil {
 		a.awsNetwork.RegisterRoutes(mux)
 	}

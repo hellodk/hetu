@@ -88,6 +88,17 @@ bus:
   nats:
     bundled: true
 
+# --- Auth (analyzer fails closed on /api/v1/* unless one is configured) ------
+# Uncomment one of the options below before deploying PR #44+ images:
+# auth:
+#   devMode: false
+#   apiTokenSecret:
+#     name: hetu-api-token
+#     key: token
+#   oidc:
+#     issuerUrl: "https://keycloak.example.com/realms/hetu"
+#     audience: "hetu"
+
 # --- LLM ----------------------------------------------------------------------
 # Placeholder so the chart renders — ollama is NOT reachable at 127.0.0.1
 # from inside the pod. Configure the real endpoint from the dashboard

@@ -203,6 +203,58 @@ func (c *ClickHouseAnalytics) setHealth(ok bool) {
 	c.mu.Unlock()
 }
 
+func (c *ClickHouseAnalytics) QueryRecentErrorCounts(ctx context.Context, limit int) ([]map[string]any, error) {
+	if !isValidClickHouseDB(c.database) {
+		return nil, fmt.Errorf("invalid clickhouse database identifier %q", c.database)
+	}
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	q := fmt.Sprintf("SELECT namespace, reason, fingerprint, count() AS cnt FROM %s.hetu_error_events GROUP BY namespace, reason, fingerprint ORDER BY cnt DESC LIMIT %d FORMAT JSON", c.database, limit)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint+"/?query="+url.QueryEscape(q), nil)
+	if err != nil {
+		return nil, err
+	}
+	if c.user != "" {
+		req.SetBasicAuth(c.user, c.password)
+	}
+	resp, err := c.client.Do(req)
+	if err != nil {
+		c.setHealth(false)
+		return nil, err
+	}
+	defer func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}()
+	if resp.StatusCode != http.StatusOK {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		c.setHealth(false)
+		return nil, fmt.Errorf("clickhouse query error %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
+	}
+	var out struct {
+		Data []map[string]any `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	c.setHealth(true)
+	return out.Data, nil
+}
+
+func (a *Analyzer) handleStorageErrors(w http.ResponseWriter, r *http.Request) {
+	if a.chAnalytics == nil {
+		writeJSONError(w, http.StatusServiceUnavailable, "clickhouse_unconfigured", "CLICKHOUSE_URL is not configured or reachable")
+		return
+	}
+	rows, err := a.chAnalytics.QueryRecentErrorCounts(r.Context(), 50)
+	if err != nil {
+		writeJSONError(w, http.StatusBadGateway, "clickhouse_query_failed", err.Error())
+		return
+	}
+	writeJSON(w, map[string]any{"rows": rows, "totalCount": len(rows)})
+}
+
 func (a *Analyzer) handleStorageStatus(w http.ResponseWriter, r *http.Request) {
 	chConnected := a.chAnalytics != nil
 	var chOK bool
