@@ -38,7 +38,7 @@ func (a *Analyzer) handleSystemCapabilities(w http.ResponseWriter, r *http.Reque
 		},
 		"integrations": map[string]any{
 			"trivyEndpoint": "/api/v1/security/vulnerabilities",
-			"multiCluster":  false,
+			"multiCluster":  a.multiCluster != nil,
 			"clickhouse":    a.chAnalytics != nil,
 			"vpcFlowLogs":   a.awsNetwork != nil,
 			"cloudTrail":    a.awsNetwork != nil,
