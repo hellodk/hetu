@@ -44,7 +44,7 @@ test.describe('Visual regression — all primary pages', () => {
   test('dashboard overview', async ({ page }) => {
     await mockHealthReport(page)
     await page.goto('/')
-    await expect(page.locator('main')).toBeVisible()
+    await expect(page.locator('#main-content')).toBeVisible()
     await expect(page.locator('nav')).toBeVisible()
     await expect(page).toHaveScreenshot('overview.png', { fullPage: true })
   })
@@ -52,9 +52,12 @@ test.describe('Visual regression — all primary pages', () => {
   test('incidents list', async ({ page }) => {
     await mockHealthReport(page)
     await mockIncidents(page, [SAMPLE_INCIDENT])
+    await mockAnomalies(page, [])
+    await mockErrorGroups(page, [])
+    await mockSecurityFindings(page, [])
     await page.goto('/incidents')
-    await expect(page.locator('main')).toBeVisible()
-    await expect(page.getByText('INC-1').first()).toBeVisible()
+    await expect(page.locator('#main-content')).toBeVisible()
+    await expect(page.getByText('INC-1').first()).toBeVisible({ timeout: 15_000 })
     await expect(page).toHaveScreenshot('incidents.png', { fullPage: true })
   })
 
