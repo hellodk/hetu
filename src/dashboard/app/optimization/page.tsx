@@ -166,11 +166,15 @@ export default function OptimizationPage() {
           </div>
           <div className="p-4 glass-panel bg-sev-ok/10 border border-sev-ok/30 rounded-xl">
             <div className="flex items-center gap-1.5 text-xs text-cluster-muted mb-1">
-              <DollarSign className="w-4 h-4 text-sev-ok" /> Potential Savings
+              <DollarSign className="w-4 h-4 text-sev-ok" />
+              {summary.totalSavingsMonthly > 0 ? 'Est. Cloud-Eq. Savings' : 'Billing Mode'}
             </div>
             <div className="text-2xl font-bold text-sev-ok num">
-              ${summary.totalSavingsMonthly.toFixed(0)}/mo
+              {summary.totalSavingsMonthly > 0 ? `$${summary.totalSavingsMonthly.toFixed(0)}/mo` : 'Resource-Only'}
             </div>
+            {summary.totalSavingsMonthly === 0 && (
+              <div className="text-[11px] text-cluster-muted mt-0.5">No cloud billing connected (local/on-prem)</div>
+            )}
           </div>
           <div className="p-4 glass-panel border border-cluster-border rounded-xl">
             <div className="flex items-center gap-1.5 text-xs text-cluster-muted mb-1">

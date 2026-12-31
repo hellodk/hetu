@@ -13,11 +13,20 @@ import (
 	"time"
 )
 
+func envFloat(key string, fallback float64) float64 {
+	if raw := strings.TrimSpace(os.Getenv(key)); raw != "" {
+		if v, err := strconv.ParseFloat(raw, 64); err == nil && v >= 0 {
+			return v
+		}
+	}
+	return fallback
+}
+
+// Default blended on-demand unit prices used ONLY when the user opts into
+// viewing hypothetical cloud-equivalent estimates on local/on-prem clusters.
 const (
-	// Conservative blended on-demand unit prices used only for relative
-	// in-cluster cost allocation when AWS Cost Explorer is not connected.
-	costPerCPUCoreMonth = 30.0
-	costPerGiBMemMonth  = 4.0
+	defaultCostPerCPUCoreMonth = 30.0
+	defaultCostPerGiBMemMonth  = 4.0
 )
 
 type NamespaceCost struct {
@@ -156,11 +165,13 @@ func registerCostRoutes(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /api/v1/cost/breakdown", func(w http.ResponseWriter, r *http.Request) {
 		promURL := strings.TrimSpace(os.Getenv("PROMETHEUS_URL"))
+		costPerCPUCoreMonth := envFloat("COST_PER_CPU_CORE_MONTH", defaultCostPerCPUCoreMonth)
+		costPerGiBMemMonth := envFloat("COST_PER_GIB_MEM_MONTH", defaultCostPerGiBMemMonth)
 		resp := CostBreakdownResponse{
 			PrometheusConfigured: promURL != "",
 			AWSBillingConnected:  false,
 			Currency:             "USD",
-			EstimationModel:      "VictoriaMetrics/Prometheus usage × $30/core-mo + $4/GiB-mo (connect AWS Cost Explorer IAM role in Settings for exact billing)",
+			EstimationModel:      fmt.Sprintf("Live VictoriaMetrics/Prometheus resource usage (optional cloud-equivalent est.: $%.0f/core-mo + $%.0f/GiB-mo)", costPerCPUCoreMonth, costPerGiBMemMonth),
 			TopNamespaces:        make([]NamespaceCost, 0),
 			DailyTrend:           make([]DailyCostPoint, 0),
 		}
