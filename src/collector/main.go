@@ -807,6 +807,7 @@ func main() {
 
 	collector.Start(ctx)
 	collector.startFleetHeartbeat(ctx)
+	collector.startAWSNetworkPollers(ctx)
 
 	if config.PodlogsEnabled {
 		go startPodLogs(ctx, config)
