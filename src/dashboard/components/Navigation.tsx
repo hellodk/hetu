@@ -218,7 +218,8 @@ export function Navigation() {
             pathname?.startsWith('/triage') ||
             pathname?.startsWith('/errors') ||
             pathname?.startsWith('/incidents') ||
-            pathname?.startsWith('/anomalies')
+            pathname?.startsWith('/anomalies') ||
+            pathname?.startsWith('/security')
               ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]'
               : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
           }`}
@@ -250,16 +251,6 @@ export function Navigation() {
         >
           <TrendingDown className="w-4 h-4" />
           Improve
-        </Link>
-        <Link
-          href="/security"
-          onClick={closeMobile}
-          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-            pathname?.startsWith('/security') ? 'bg-[rgb(var(--accent)/0.12)] text-[rgb(var(--accent))]' : 'text-cluster-muted hover:bg-cluster-border/50 hover:text-cluster-text'
-          }`}
-        >
-          <Shield className="w-4 h-4" />
-          Secure
         </Link>
         <Link
           href="/settings"
