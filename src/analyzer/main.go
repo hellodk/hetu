@@ -2072,6 +2072,7 @@ func (a *Analyzer) serveAPI() {
 	if a.securityScanner != nil {
 		a.securityScanner.RegisterRoutes(mux)
 	}
+	mux.HandleFunc("GET /api/v1/security/vulnerabilities", a.handleTrivyVulnerabilities)
 
 	// v7 Phase 10: Pod health routes
 	if a.podHealthScanner != nil {
@@ -3580,8 +3581,17 @@ func main() {
 	}
 
 	// Start durable NATS JetStream consumers when NATS is enabled (SRE-02).
+	// When LEADER_ELECTION_ENABLED=true, only the active Lease leader runs them (SRE-08).
 	if ucfg.Bus.NATS.Enabled {
-		go analyzer.startNATSConsumers(ctx, ucfg.Bus.NATS)
+		go func() {
+			var cs kubernetes.Interface
+			if analyzer.workloadHandler != nil {
+				cs = analyzer.workloadHandler.clientset
+			}
+			runWithLeaderElection(ctx, cs, func(lctx context.Context) {
+				analyzer.startNATSConsumers(lctx, ucfg.Bus.NATS)
+			})
+		}()
 	}
 
 	// Start analyzer

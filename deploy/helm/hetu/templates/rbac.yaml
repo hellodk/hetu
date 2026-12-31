@@ -39,6 +39,9 @@ rules:
     # request (the object name is not part of the POST), so it would be dead
     # letters.
     verbs: ["get", "update", "patch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "create", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
