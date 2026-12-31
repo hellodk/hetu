@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hetu — SRE UI/UX Redesign Studio (5 Interactive Mockups)</title>
+<style>
+  :root {
+    --bg: #F9FAFB;
+    --card: #FFFFFF;
+    --text: #111827;
+    --muted: #4B5563;
+    --border: #E5E7EB;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --ok: #15803D;
+    --ok-bg: #DCFCE7;
+    --warn: #B45309;
+    --warn-bg: #FEF3C7;
+    --err: #B91C1C;
+    --err-bg: #FEE2E2;
+    --dark-bg: #0B0F19;
+    --dark-card: #111827;
+    --dark-text: #F9FAFB;
+    --dark-muted: #CBD5E1;
+    --dark-border: #374151;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --radius: 10px;
+    --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Studio Switcher Bar */
+  .studio-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0F172A;
+    color: #F9FAFB;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #334155;
+    flex-wrap: wrap;
+  }
+  .studio-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .studio-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #1E3A8A;
+    color: #DBEAFE;
+    letter-spacing: 0.02em;
+  }
+  .studio-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .studio-tab {
+    border: 1px solid #334155;
+    background: #1E293B;
+    color: #E2E8F0;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms;
+    font-family: var(--font);
+  }
+  .studio-tab:hover { background: #334155; color: #FFFFFF; }
+  .studio-tab.active {
+    background: #2563EB;
+    border-color: #60A5FA;
+    color: #FFFFFF;
+  }
+
+  .studio-meta {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .studio-meta h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+  .studio-meta p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .meta-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .mockup-view { display: none; min-height: calc(100vh - 122px); }
+  .mockup-view.active { display: block; }
+
+  /* Shared pills & badges */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .pill-ok { background: var(--ok-bg); color: var(--ok); border-color: #86EFAC; }
+  .pill-warn { background: var(--warn-bg); color: var(--warn); border-color: #FCD34D; }
+  .pill-err { background: var(--err-bg); color: var(--err); border-color: #FCA5A5; }
+  .pill-info { background: var(--accent-soft); color: var(--accent); border-color: #BFDBFE; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: currentColor; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .btn:hover { background: #F3F4F6; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .btn-primary:hover { background: #1E40AF; }
+  .btn-danger { background: var(--err); border-color: var(--err); color: #FFFFFF; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* =====================================================================
+     CONCEPT 1: Calm Command (Light Default, Editorial SRE)
+     ===================================================================== */
+  .c1-shell { display: grid; grid-template-columns: 224px 1fr; min-height: calc(100vh - 122px); }
+  .c1-side {
+    background: #FFFFFF;
+    border-right: 1px solid var(--border);
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .c1-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    margin-bottom: 2px;
+    font-family: var(--font);
+  }
+  .c1-nav-item:hover { background: #F3F4F6; color: var(--text); }
+  .c1-nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .c1-topstrip {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .c1-main { padding: 24px; max-width: 1200px; }
+  .c1-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .c1-kpi { padding: 16px 20px; }
+  .c1-kpi-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .c1-kpi-val { font-size: 30px; font-weight: 700; margin: 6px 0 4px; color: var(--text); }
+  .c1-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  .c1-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    cursor: pointer;
+  }
+  .c1-row:last-child { border-bottom: none; }
+  .c1-row:hover { background: #F9FAFB; }
+  .c1-row.selected { background: var(--accent-soft); }
+
+  /* =====================================================================
+     CONCEPT 2: Incident War Room (Dark Signal, Split-Pane Investigation)
+     ===================================================================== */
+  .c2-shell {
+    background: var(--dark-bg);
+    color: var(--dark-text);
+    min-height: calc(100vh - 122px);
+    display: grid;
+    grid-template-columns: 360px 1fr;
+  }
+  .c2-list {
+    border-right: 1px solid var(--dark-border);
+    background: #0F172A;
+    padding: 16px;
+  }
+  .c2-item {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--dark-border);
+    background: var(--dark-card);
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .c2-item.active { border-color: #60A5FA; background: #172554; }
+  .c2-detail { padding: 24px 32px; }
+  .c2-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--dark-border); margin: 20px 0; padding-bottom: 0; }
+  .c2-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--dark-muted);
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .c2-tab.active { color: #93C5FD; border-bottom-color: #60A5FA; }
+  .c2-panel {
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .c2-dark-pill-err { background: #7F1D1D; color: #FEE2E2; border: 1px solid #DC2626; }
+  .c2-dark-pill-warn { background: #78350F; color: #FEF3C7; border: 1px solid #D97706; }
+  .c2-dark-pill-ok { background: #14532D; color: #DCFCE7; border: 1px solid #16A34A; }
+
+  /* =====================================================================
+     CONCEPT 3: Service Topology First (Light Blueprint + Orthogonal SVG)
+     ===================================================================== */
+  .c3-shell { padding: 24px; max-width: 1320px; margin: 0 auto; }
+  .c3-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  .c3-canvas { padding: 20px; overflow-x: auto; }
+  .c3-canvas > svg { display: block; width: 100%; height: auto; max-width: 880px; margin: 0 auto; }
+  .svg-node { cursor: pointer; }
+  .svg-node rect { transition: stroke-width 120ms, fill 120ms; }
+  .svg-node:hover rect { stroke-width: 2.5; }
+  .c3-inspector { padding: 20px; }
+
+  /* =====================================================================
+     CONCEPT 4: Split-Pane Operator Console (Dark Navy Rail + White Table)
+     ===================================================================== */
+  .c4-shell { display: grid; grid-template-columns: 200px 1fr 320px; min-height: calc(100vh - 122px); }
+  .c4-rail { background: #0F172A; color: #F9FAFB; padding: 16px 12px; }
+  .c4-rail-btn {
+    display: block; width: 100%; text-align: left;
+    padding: 9px 12px; border-radius: 8px; border: none;
+    background: transparent; color: #CBD5E1; font-size: 13px; font-weight: 600;
+    cursor: pointer; margin-bottom: 4px; font-family: var(--font);
+  }
+  .c4-rail-btn.active { background: #1E40AF; color: #FFFFFF; }
+  .c4-rail-btn:hover { background: #1E293B; color: #FFFFFF; }
+  .c4-center { padding: 20px 24px; background: #FFFFFF; border-right: 1px solid var(--border); }
+  .c4-chips { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: #F9FAFB; color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--font);
+  }
+  .chip.active { background: #111827; color: #FFFFFF; border-color: #111827; }
+  .c4-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .c4-table th {
+    text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--border);
+    color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .c4-table td { padding: 12px; border-bottom: 1px solid var(--border); }
+  .c4-table tr { cursor: pointer; }
+  .c4-table tbody tr:hover { background: #F9FAFB; }
+  .c4-table tbody tr.selected { background: var(--accent-soft); }
+  .c4-right { padding: 20px; background: #F9FAFB; }
+
+  /* =====================================================================
+     CONCEPT 5: Signal-to-Action Timeline (Single-Column Story)
+     ===================================================================== */
+  .c5-shell { max-width: 820px; margin: 0 auto; padding: 32px 24px 64px; }
+  .c5-step {
+    position: relative;
+    padding-left: 36px;
+    padding-bottom: 24px;
+    border-left: 2px solid #CBD5E1;
+  }
+  .c5-step:last-child { border-left-color: transparent; }
+  .c5-node {
+    position: absolute;
+    left: -9px;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 0 0 2px #CBD5E1;
+    background: var(--accent);
+  }
+  .c5-node.err { background: var(--err); box-shadow: 0 0 0 2px #FCA5A5; }
+  .c5-node.ok { background: var(--ok); box-shadow: 0 0 0 2px #86EFAC; }
+  .c5-card { padding: 16px 20px; cursor: pointer; }
+  .c5-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: none; font-size: 13px; color: var(--muted); }
+  .c5-card.open .c5-details { display: block; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #111827;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 200ms, transform 200ms;
+    pointer-events: none;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 960px) {
+    .c1-shell, .c2-shell, .c3-grid, .c4-shell { grid-template-columns: 1fr; }
+    .c1-kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="studio-bar">
+  <div class="studio-brand">
+    <span>Hetu SRE Redesign Studio</span>
+    <span class="studio-badge">5 Clickable Mockups</span>
+  </div>
+  <nav class="studio-tabs" aria-label="Mockup concepts">
+    <button class="studio-tab active" data-view="c1">1. Calm Command</button>
+    <button class="studio-tab" data-view="c2">2. Incident War Room</button>
+    <button class="studio-tab" data-view="c3">3. Topology First</button>
+    <button class="studio-tab" data-view="c4">4. Operator Console</button>
+    <button class="studio-tab" data-view="c5">5. Signal Timeline</button>
+  </nav>
+</header>
+
+<div class="studio-meta" id="studio-meta">
+  <div>
+    <h2 id="meta-title">Concept 1 — Calm Command (Recommended Default)</h2>
+    <p id="meta-desc">Single-taxonomy 5-item sidebar, plain-noun labels, always-visible telemetry trust strip, crisp light canvas.</p>
+  </div>
+  <div class="meta-tags" id="meta-tags">
+    <span class="tag">Light Theme</span>
+    <span class="tag">Zero Accordion Clutter</span>
+    <span class="tag">High Contrast WCAG AA</span>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- CONCEPT 1: Calm Command                                                 -->
+<!-- ======================================================================= -->
+<section class="mockup-view active" id="view-c1">
+  <div class="c1-shell">
+    <aside class="c1-side">
+      <div>
+        <div style="font-size:16px;font-weight:700;padding:4px 12px 16px;">Hetu</div>
+        <button class="c1-nav-item active" onclick="c1SelectNav(this,'Overview')">Overview</button>
+        <button class="c1-nav-item" onclick="c1SelectNav(this,'Incidents')"><span>Incidents</span><span class="pill pill-err" style="padding:1px 7px;font-size:11px;">3</span></button>
+        <button class="c1-nav-item" onclick="c1SelectNav(this,'Workloads')">Workloads</button>
+        <button class="c1-nav-item" onclick="c1SelectNav(this,'Load Balancers')">Load Balancers</button>
+        <button class="c1-nav-item" onclick="c1SelectNav(this,'Optimization')">Optimization</button>
+      </div>
+      <div>
+        <button class="c1-nav-item" onclick="c1SelectNav(this,'Settings')">Settings</button>
+      </div>
+    </aside>
+    <div>
+      <div class="c1-topstrip">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:14px;">Cluster: cylon</strong>
+          <span class="pill pill-ok"><span class="dot"></span>Collector OK</span>
+          <span class="pill pill-ok"><span class="dot"></span>VictoriaMetrics 10.109.249.236</span>
+          <span class="pill pill-ok"><span class="dot"></span>Postgres OK</span>
+          <span class="pill pill-info"><span class="dot"></span>LLM qwen3.5-4b</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="toast('Opened ⌘K Global Search')">Search ⌘K</button>
+          <button class="btn btn-primary" onclick="toast('Triggered manual cluster analysis')">Run Analysis</button>
+        </div>
+      </div>
+      <main class="c1-main">
+        <h1 style="margin:0 0 4px;font-size:24px;" id="c1-heading">Overview</h1>
+        <p style="margin:0 0 20px;font-size:14px;color:var(--muted);">Live reliability posture, active incidents, and evidence-backed risks.</p>
+        <div class="c1-kpis">
+          <div class="card c1-kpi">
+            <div class="c1-kpi-label">Health Score</div>
+            <div class="c1-kpi-val">78<span style="font-size:16px;color:var(--muted);font-weight:500;">/100</span></div>
+            <span class="pill pill-warn">High Evidence</span>
+          </div>
+          <div class="card c1-kpi">
+            <div class="c1-kpi-label">Open Incidents</div>
+            <div class="c1-kpi-val">3</div>
+            <span class="pill pill-err">1 Critical</span>
+          </div>
+          <div class="card c1-kpi">
+            <div class="c1-kpi-label">Healthy Pods</div>
+            <div class="c1-kpi-val mono">42/45</div>
+            <span class="pill pill-ok">93.3% Observed</span>
+          </div>
+          <div class="card c1-kpi">
+            <div class="c1-kpi-label">Potential Reclaim</div>
+            <div class="c1-kpi-val mono">3.2 CPU</div>
+            <span class="pill pill-info">6.4 GiB RAM</span>
+          </div>
+        </div>
+        <div class="c1-grid">
+          <div class="card" style="overflow:hidden;">
+            <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:15px;">Active Queue (Click to inspect)</strong>
+              <span style="font-size:12px;color:var(--muted);">Incidents · Errors · Security</span>
+            </div>
+            <div class="c1-row selected" onclick="c1Inspect(this, 'INC-14', 'Critical', 'DiskPressure evicted 4 pods on node cylon (86% used / 132G free).', 'Free >=20GB containerd images or expand /dev/nvme1n1p2.')">
+              <div>
+                <div style="font-weight:600;font-size:14px;">INC-14 · DiskPressure on cylon</div>
+                <div style="font-size:12px;color:var(--muted);">Node cylon · kubelet eviction threshold 15%</div>
+              </div>
+              <span class="pill pill-err">Critical</span>
+            </div>
+            <div class="c1-row" onclick="c1Inspect(this, 'ERR-9', 'High', 'LLM error-group analysis timed out calling 192.168.1.10:11434/chat/completions.', 'Verify llama.cpp OpenAI server concurrency and timeout budget.')">
+              <div>
+                <div style="font-weight:600;font-size:14px;">ERR-9 · LLM Request Timeout</div>
+                <div style="font-size:12px;color:var(--muted);">hetu-analyzer · 6 occurrences / 5m</div>
+              </div>
+              <span class="pill pill-warn">High</span>
+            </div>
+            <div class="c1-row" onclick="c1Inspect(this, 'SEC-4', 'Medium', 'Auth disabled in local Compose mode (HETU_AUTH_DISABLED=true).', 'Use apiTokenSecret or Keycloak OIDC before exposing outside localhost.')">
+              <div>
+                <div style="font-weight:600;font-size:14px;">SEC-4 · Auth Disabled (Dev Mode)</div>
+                <div style="font-size:12px;color:var(--muted);">Security Tab · Policy check</div>
+              </div>
+              <span class="pill pill-info">Medium</span>
+            </div>
+          </div>
+          <div class="card" style="padding:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong style="font-size:15px;" id="c1-insp-id">INC-14</strong>
+              <span class="pill pill-err" id="c1-insp-sev">Critical</span>
+            </div>
+            <p style="font-size:14px;color:var(--text);margin:0 0 12px;" id="c1-insp-body">DiskPressure evicted 4 pods on node cylon (86% used / 132G free).</p>
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;color:var(--muted);margin-bottom:16px;">
+              <strong style="color:var(--text);display:block;margin-bottom:4px;">Recommended Action</strong>
+              <span id="c1-insp-fix">Free >=20GB containerd images or expand /dev/nvme1n1p2.</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="toast('Opened full Incident Detail view')">Open Investigation</button>
+              <button class="btn" onclick="toast('Marked acknowledged')">Acknowledge</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- CONCEPT 2: Incident War Room (Dark Signal)                              -->
+<!-- ======================================================================= -->
+<section class="mockup-view" id="view-c2">
+  <div class="c2-shell">
+    <aside class="c2-list">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong style="font-size:15px;">Live Incidents (3)</strong>
+        <span class="pill c2-dark-pill-ok">Stream Connected</span>
+      </div>
+      <div class="c2-item active" onclick="c2Select(this,'INC-14 · DiskPressure on cylon','Node cylon hit 86% disk usage (132G free), triggering kubelet evictions on monitoring and hetu pods.')">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="mono" style="font-size:12px;color:#93C5FD;">INC-14</span>
+          <span class="pill c2-dark-pill-err" style="font-size:11px;">Critical</span>
+        </div>
+        <div style="font-weight:600;font-size:14px;">DiskPressure on cylon</div>
+        <div style="font-size:12px;color:var(--dark-muted);margin-top:4px;">Affected: node/cylon · 4 pods evicted</div>
+      </div>
+      <div class="c2-item" onclick="c2Select(this,'INC-13 · Node typhoon NotReady','Kubelet stopped posting node status at 20:50 IST. hetu-nats-0 was stuck Terminating on typhoon until force-deleted.')">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="mono" style="font-size:12px;color:#93C5FD;">INC-13</span>
+          <span class="pill c2-dark-pill-warn" style="font-size:11px;">High</span>
+        </div>
+        <div style="font-weight:600;font-size:14px;">Node typhoon NotReady</div>
+        <div style="font-size:12px;color:var(--dark-muted);margin-top:4px;">Affected: node/typhoon · 1h 40m</div>
+      </div>
+      <div class="c2-item" onclick="c2Select(this,'ERR-9 · LLM Timeout (/chat/completions)','Error-group analysis calls to 192.168.1.10:11434 exceeded the per-request context deadline.')">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="mono" style="font-size:12px;color:#93C5FD;">ERR-9</span>
+          <span class="pill c2-dark-pill-warn" style="font-size:11px;">High</span>
+        </div>
+        <div style="font-weight:600;font-size:14px;">LLM Request Timeout</div>
+        <div style="font-size:12px;color:var(--dark-muted);margin-top:4px;">Affected: hetu-analyzer · 6 events</div>
+      </div>
+    </aside>
+    <main class="c2-detail">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+        <div>
+          <h1 style="margin:0 0 6px;font-size:24px;" id="c2-title">INC-14 · DiskPressure on cylon</h1>
+          <p style="margin:0;color:var(--dark-muted);font-size:14px;" id="c2-sub">Node cylon hit 86% disk usage (132G free), triggering kubelet evictions on monitoring and hetu pods.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" style="background:#1F2937;color:#F9FAFB;border-color:#4B5563;" onclick="toast('Exported post-mortem Markdown')">Export RCA</button>
+          <button class="btn btn-primary" onclick="toast('Incident marked resolved')">Resolve</button>
+        </div>
+      </div>
+      <div class="c2-tabs">
+        <button class="c2-tab active" onclick="c2Tab(this,'rca')">AI Root Cause</button>
+        <button class="c2-tab" onclick="c2Tab(this,'timeline')">Timeline</button>
+        <button class="c2-tab" onclick="c2Tab(this,'logs')">Pod Logs</button>
+        <button class="c2-tab" onclick="c2Tab(this,'metrics')">VictoriaMetrics</button>
+      </div>
+      <div class="c2-panel" id="c2-panel-rca">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+          <span class="pill c2-dark-pill-ok">Evidence Grade: High</span>
+          <span style="font-size:12px;color:var(--dark-muted);">Source: kubelet node condition + event stream</span>
+        </div>
+        <p style="margin:0 0 12px;font-size:14px;">Root filesystem <span class="mono">/dev/nvme1n1p2</span> crossed the 85% kubelet eviction threshold (<span class="mono">758G / 937G</span>). Eviction cascade affected BestEffort pods first.</p>
+        <div style="font-family:var(--mono);font-size:12px;background:#030712;border:1px solid #374151;border-radius:8px;padding:12px;color:#E5E7EB;">
+          $ df -h / → 86% used (132G avail) → DiskPressure=True<br/>
+          $ after cleanup → 83% used (157G avail) → DiskPressure=False
+        </div>
+      </div>
+      <div class="c2-panel" id="c2-panel-timeline" style="display:none;font-size:14px;">
+        <div style="margin-bottom:10px;"><span class="mono" style="color:#93C5FD;">21:58:12</span> — kubelet sets <span class="mono">DiskPressure=True</span> on <span class="mono">cylon</span></div>
+        <div style="margin-bottom:10px;"><span class="mono" style="color:#93C5FD;">22:05:04</span> — Helm release <span class="mono">hetu</span> upgraded to rev 19</div>
+        <div><span class="mono" style="color:#86EFAC;">22:14:32</span> — Disk cleared to 83%; <span class="mono">DiskPressure=False</span></div>
+      </div>
+      <div class="c2-panel" id="c2-panel-logs" style="display:none;">
+        <div style="font-family:var(--mono);font-size:12px;background:#030712;padding:14px;border-radius:8px;color:#E5E7EB;line-height:1.7;">
+          WARN evicting pod monitoring/victoria-metrics-operator-8466cc94b6<br/>
+          INFO hetu-analyzer: PostgreSQL persistence enabled (500 incidents restored)<br/>
+          INFO hetu-analyzer: VictoriaMetrics reachable at 10.109.249.236:8428
+        </div>
+      </div>
+      <div class="c2-panel" id="c2-panel-metrics" style="display:none;font-size:14px;color:var(--dark-muted);">
+        Querying <span class="mono" style="color:#F9FAFB;">vmsingle-monitoring (10.109.249.236:8428)</span>:<br/>
+        • Node disk used: <strong style="color:#F9FAFB;">83%</strong> (was 86% peak)<br/>
+        • Active targets up: <strong style="color:#86EFAC;">18/18</strong><br/>
+        • Error rate (5m): <strong style="color:#F9FAFB;">0.4%</strong>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- CONCEPT 3: Topology First (Orthogonal SVG Architecture)                 -->
+<!-- ======================================================================= -->
+<section class="mockup-view" id="view-c3">
+  <div class="c3-shell">
+    <div style="margin-bottom:20px;">
+      <h1 style="margin:0 0 4px;font-size:24px;">Live System Topology — Cluster cylon</h1>
+      <p style="margin:0;color:var(--muted);font-size:14px;">Click any service card to inspect health, latency, and active errors. Strictly orthogonal flow routing.</p>
+    </div>
+    <div class="c3-grid">
+      <div class="card c3-canvas">
+        <svg viewBox="0 0 860 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hetu service topology">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#4B5563" />
+            </marker>
+          </defs>
+          <!-- Section label -->
+          <text x="24" y="30" fill="#4B5563" font-size="12" font-weight="600" letter-spacing="0.06em">LIVE DATA &amp; CONTROL FLOW</text>
+
+          <!-- Orthogonal Connectors -->
+          <line x1="204" y1="180" x2="296" y2="180" stroke="#4B5563" stroke-width="2" marker-end="url(#arr)" />
+          <text x="250" y="170" text-anchor="middle" fill="#4B5563" font-size="12" font-weight="600">API Proxy</text>
+
+          <line x1="464" y1="180" x2="556" y2="180" stroke="#4B5563" stroke-width="2" marker-end="url(#arr)" />
+          <text x="510" y="170" text-anchor="middle" fill="#4B5563" font-size="12" font-weight="600">Telemetry</text>
+
+          <!-- Analyzer -> VictoriaMetrics (L-bend top) -->
+          <path d="M 380 136 L 380 86 L 556 86" fill="none" stroke="#4B5563" stroke-width="2" marker-end="url(#arr)" />
+          <text x="468" y="76" text-anchor="middle" fill="#4B5563" font-size="12" font-weight="600">PromQL</text>
+
+          <!-- Analyzer -> Postgres (L-bend bottom) -->
+          <path d="M 380 224 L 380 278 L 556 278" fill="none" stroke="#4B5563" stroke-width="2" marker-end="url(#arr)" />
+          <text x="468" y="298" text-anchor="middle" fill="#4B5563" font-size="12" font-weight="600">Snapshots</text>
+
+          <!-- Analyzer -> LLM (top left L-bend) -->
+          <path d="M 340 136 L 340 86 L 204 86" fill="none" stroke="#4B5563" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr)" />
+          <text x="272" y="76" text-anchor="middle" fill="#4B5563" font-size="12" font-weight="600">RCA Calls</text>
+
+          <!-- Node: Dashboard -->
+          <g class="svg-node" onclick="c3Pick('hetu-dashboard','Healthy · 200 OK','http://localhost:3003 (Next.js 16)','Zero runtime errors; proxies /api/v1/* to analyzer.')">
+            <rect x="24" y="140" width="180" height="80" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="2" />
+            <text x="114" y="172" text-anchor="middle" fill="#111827" font-size="14" font-weight="700">Dashboard UI</text>
+            <text x="114" y="194" text-anchor="middle" fill="#4B5563" font-size="12">Port 3003 · Healthy</text>
+          </g>
+
+          <!-- Node: LLM -->
+          <g class="svg-node" onclick="c3Pick('llama.cpp (OpenAI)','Slow / Timeouts','http://192.168.1.10:11434 · qwen3.5-4b','Reachable at startup; background error-group calls timed out under concurrency.')">
+            <rect x="24" y="46" width="180" height="80" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" />
+            <text x="114" y="78" text-anchor="middle" fill="#111827" font-size="14" font-weight="700">LLM Server</text>
+            <text x="114" y="100" text-anchor="middle" fill="#4B5563" font-size="12">qwen3.5-4b · Timeout</text>
+          </g>
+
+          <!-- Central Node: Analyzer -->
+          <g class="svg-node" onclick="c3Pick('hetu-analyzer','Healthy · 18081','Core Intelligence Engine','Auth disabled (local dev). Restored 500 incidents and 200 error groups from Postgres.')">
+            <rect x="296" y="136" width="168" height="88" rx="12" fill="#0F172A" stroke="#1D4ED8" stroke-width="2.5" />
+            <text x="380" y="172" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Hetu Analyzer</text>
+            <text x="380" y="196" text-anchor="middle" fill="#CBD5E1" font-size="12">RCA · Scoring · API</text>
+          </g>
+
+          <!-- Node: Collector -->
+          <g class="svg-node" onclick="c3Pick('hetu-collector','Healthy · 18080','Cluster Telemetry Collector','Watches K8s events, metrics, pod logs, and optional AWS Flow Logs.')">
+            <rect x="556" y="140" width="220" height="80" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="2" />
+            <text x="666" y="172" text-anchor="middle" fill="#111827" font-size="14" font-weight="700">Hetu Collector</text>
+            <text x="666" y="194" text-anchor="middle" fill="#4B5563" font-size="12">Port 18080 · Healthy</text>
+          </g>
+
+          <!-- Node: VictoriaMetrics -->
+          <g class="svg-node" onclick="c3Pick('vmsingle-monitoring','Healthy · 200 OK','http://10.109.249.236:8428','Namespace monitoring · PromQL metrics source for optimizers and RCA.')">
+            <rect x="556" y="46" width="220" height="80" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+            <text x="666" y="78" text-anchor="middle" fill="#111827" font-size="14" font-weight="700">VictoriaMetrics</text>
+            <text x="666" y="100" text-anchor="middle" fill="#4B5563" font-size="12">Monitoring NS · 8428</text>
+          </g>
+
+          <!-- Node: Postgres -->
+          <g class="svg-node" onclick="c3Pick('hetu-postgres','Healthy · Connected','postgres:17-alpine','Persists incidents, error groups, audit logs, and cluster registry.')">
+            <rect x="556" y="238" width="220" height="80" rx="10" fill="#DCFCE7" stroke="#15803D" stroke-width="2" />
+            <text x="666" y="270" text-anchor="middle" fill="#111827" font-size="14" font-weight="700">PostgreSQL 17</text>
+            <text x="666" y="292" text-anchor="middle" fill="#4B5563" font-size="12">Operational State</text>
+          </g>
+        </svg>
+      </div>
+      <div class="card c3-inspector">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px;">Node Inspector</div>
+        <h3 style="margin:0 0 8px;font-size:18px;" id="c3-name">Hetu Analyzer</h3>
+        <span class="pill pill-ok" id="c3-status" style="margin-bottom:12px;">Healthy · 18081</span>
+        <div class="mono" style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="c3-addr">Core Intelligence Engine</div>
+        <p style="font-size:14px;color:var(--text);margin:0 0 16px;" id="c3-desc">Auth disabled (local dev). Restored 500 incidents and 200 error groups from Postgres.</p>
+        <button class="btn btn-primary" onclick="toast('Drilled into node logs & metrics')">Inspect Node Logs</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- CONCEPT 4: Split-Pane Operator Console                                  -->
+<!-- ======================================================================= -->
+<section class="mockup-view" id="view-c4">
+  <div class="c4-shell">
+    <aside class="c4-rail">
+      <div style="font-size:15px;font-weight:700;padding:4px 12px 16px;">Hetu Ops</div>
+      <button class="c4-rail-btn active" onclick="c4Nav(this)">Workloads</button>
+      <button class="c4-rail-btn" onclick="c4Nav(this)">Incidents</button>
+      <button class="c4-rail-btn" onclick="c4Nav(this)">Health &amp; Errors</button>
+      <button class="c4-rail-btn" onclick="c4Nav(this)">Load Balancers</button>
+      <button class="c4-rail-btn" onclick="c4Nav(this)">Optimization</button>
+      <button class="c4-rail-btn" onclick="c4Nav(this)">Settings</button>
+    </aside>
+    <main class="c4-center">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:20px;">Cluster Workloads</h1>
+        <input type="text" placeholder="Filter by name or namespace..." oninput="c4Filter(this.value)" style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;min-width:240px;color:var(--text);" />
+      </div>
+      <div class="c4-chips">
+        <button class="chip active" onclick="c4Chip(this,'all')">All</button>
+        <button class="chip" onclick="c4Chip(this,'Pod')">Pods</button>
+        <button class="chip" onclick="c4Chip(this,'Deployment')">Deployments</button>
+        <button class="chip" onclick="c4Chip(this,'StatefulSet')">StatefulSets</button>
+        <button class="chip" onclick="c4Chip(this,'Service')">Services</button>
+      </div>
+      <table class="c4-table" id="c4-table">
+        <thead>
+          <tr><th>Name</th><th>Kind</th><th>Namespace</th><th>Status</th><th>Restarts</th></tr>
+        </thead>
+        <tbody>
+          <tr class="selected" data-kind="Deployment" onclick="c4Row(this,'hetu-analyzer','Deployment','hetu','Running 1/1','0','Port 18081 · Postgres + VictoriaMetrics connected')">
+            <td class="mono" style="font-weight:600;">hetu-analyzer</td><td>Deployment</td><td>hetu</td><td><span class="pill pill-ok">Running</span></td><td class="mono">0</td>
+          </tr>
+          <tr data-kind="Deployment" onclick="c4Row(this,'hetu-collector','Deployment','hetu','Running 1/1','0','Port 18080 · Event + PodLog streaming active')">
+            <td class="mono" style="font-weight:600;">hetu-collector</td><td>Deployment</td><td>hetu</td><td><span class="pill pill-ok">Running</span></td><td class="mono">0</td>
+          </tr>
+          <tr data-kind="StatefulSet" onclick="c4Row(this,'hetu-nats','StatefulSet','hetu','Running 1/1','0','Rescheduled from NotReady node typhoon onto cylon')">
+            <td class="mono" style="font-weight:600;">hetu-nats</td><td>StatefulSet</td><td>hetu</td><td><span class="pill pill-ok">Running</span></td><td class="mono">0</td>
+          </tr>
+          <tr data-kind="Service" onclick="c4Row(this,'vmsingle-monitoring','Service','monitoring','Active','—','ClusterIP 10.109.249.236:8428 · PromQL endpoint')">
+            <td class="mono" style="font-weight:600;">vmsingle-monitoring</td><td>Service</td><td>monitoring</td><td><span class="pill pill-info">Active</span></td><td class="mono">—</td>
+          </tr>
+          <tr data-kind="Pod" onclick="c4Row(this,'monitoring-node-exporter-lmbw9','Pod','monitoring','Degraded','7','High restarts reported during DiskPressure window')">
+            <td class="mono" style="font-weight:600;">monitoring-node-exporter-lmbw9</td><td>Pod</td><td>monitoring</td><td><span class="pill pill-warn">High Restarts</span></td><td class="mono">7</td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+    <aside class="c4-right">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px;">Quick Inspector</div>
+      <h3 class="mono" style="margin:0 0 4px;font-size:16px;" id="c4-r-name">hetu-analyzer</h3>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;" id="c4-r-meta">Deployment · hetu</div>
+      <div class="card" style="padding:14px;margin-bottom:14px;font-size:13px;">
+        <div><strong>Status:</strong> <span id="c4-r-status">Running 1/1</span></div>
+        <div style="margin-top:6px;"><strong>Restarts:</strong> <span class="mono" id="c4-r-restarts">0</span></div>
+        <div style="margin-top:8px;color:var(--muted);" id="c4-r-note">Port 18081 · Postgres + VictoriaMetrics connected</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-primary" onclick="toast('Opened live log stream')">Stream Logs</button>
+        <button class="btn" onclick="toast('Opened exec terminal')">Open Shell</button>
+        <button class="btn" onclick="toast('Triggered safe rollout restart')">Restart Workload</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- CONCEPT 5: Signal-to-Action Timeline                                    -->
+<!-- ======================================================================= -->
+<section class="mockup-view" id="view-c5">
+  <div class="c5-shell">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:26px;">Last 24 Hours — Reliability Story</h1>
+        <p style="margin:0;color:var(--muted);font-size:14px;">Click any step card to expand raw evidence. Zero noise, calm narrative order.</p>
+      </div>
+      <span class="pill pill-ok">System Healthy Now</span>
+    </div>
+
+    <div class="c5-step">
+      <div class="c5-node err"></div>
+      <div class="card c5-card open" onclick="this.classList.toggle('open')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>1. Detection — DiskPressure on cylon</strong>
+          <span class="pill pill-err">21:58 IST</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted);">Root filesystem crossed 85% used (132G free of 937G), triggering kubelet evictions.</p>
+        <div class="c5-details">
+          <strong>Evidence:</strong> kubelet condition <span class="mono">DiskPressure=True</span>, 4 evicted pods in <span class="mono">hetu</span> and <span class="mono">monitoring</span>.
+        </div>
+      </div>
+    </div>
+
+    <div class="c5-step">
+      <div class="c5-node"></div>
+      <div class="card c5-card" onclick="this.classList.toggle('open')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>2. Correlation — Stuck pod on NotReady node</strong>
+          <span class="pill pill-warn">22:05 IST</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted);">hetu-nats-0 remained Terminating on typhoon (NotReady since 20:50 IST).</p>
+        <div class="c5-details">
+          <strong>Evidence:</strong> No PVC attached (ConfigMap + EmptyDir only). Force-delete safely freed the StatefulSet ordinal.
+        </div>
+      </div>
+    </div>
+
+    <div class="c5-step">
+      <div class="c5-node ok"></div>
+      <div class="card c5-card" onclick="this.classList.toggle('open')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>3. Recovery — Compose stack rebuilt &amp; verified</strong>
+          <span class="pill pill-ok">22:50 IST</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted);">Rebuilt from main with VictoriaMetrics (10.109.249.236:8428) and PostgreSQL persistence active.</p>
+        <div class="c5-details">
+          <strong>Verification:</strong> dashboard :3003 → 200, analyzer :18081/healthz → 200, collector :18080/healthz → 200.
+        </div>
+      </div>
+    </div>
+
+    <div class="c5-step">
+      <div class="c5-node"></div>
+      <div class="card c5-card" onclick="this.classList.toggle('open')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>4. Next Recommended Action — Tune LLM Timeout</strong>
+          <span class="pill pill-info">Open</span>
+        </div>
+        <p style="margin:6px 0 0;font-size:14px;color:var(--muted);">Background error-group analysis calls to 192.168.1.10:11434 timed out under burst load.</p>
+        <div class="c5-details">
+          <strong>Action:</strong> Limit concurrent LLM error-group requests or increase per-request deadline for llama.cpp.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const META = {
+  c1: {
+    title: 'Concept 1 — Calm Command (Recommended Default)',
+    desc: 'Single-taxonomy 5-item sidebar, plain-noun labels, always-visible telemetry trust strip, crisp light canvas.',
+    tags: ['Light Theme', 'Zero Accordion Clutter', 'High Contrast WCAG AA']
+  },
+  c2: {
+    title: 'Concept 2 — Incident War Room (Dark Signal)',
+    desc: 'High-contrast dark split-pane layout inspired by Incident.io / PagerDuty for active outage response.',
+    tags: ['Dark Theme', 'Split-Pane Triage', 'Logs & RCA Tabs']
+  },
+  c3: {
+    title: 'Concept 3 — Topology First (Orthogonal Blueprint)',
+    desc: 'Visual service dependency map with strict horizontal/vertical routing; click any node to inspect health.',
+    tags: ['Interactive SVG', 'No Diagonal Arrows', 'Instant Blast Radius']
+  },
+  c4: {
+    title: 'Concept 4 — Operator Console (3-Pane Hybrid)',
+    desc: 'Dark navy rail + crisp white searchable workload table + right slide-over quick inspector.',
+    tags: ['Hybrid Rail + Light', 'Unified Resource Table', 'Fast Keyboard Flow']
+  },
+  c5: {
+    title: 'Concept 5 — Signal-to-Action Timeline',
+    desc: 'Calm single-column narrative telling the last 24h incident story with expandable evidence cards.',
+    tags: ['Post-Mortem Ready', 'Expandable Evidence', 'Low Cognitive Load']
+  }
+};
+
+document.querySelectorAll('.studio-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    document.querySelectorAll('.studio-tab').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.mockup-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    document.getElementById('meta-title').textContent = META[view].title;
+    document.getElementById('meta-desc').textContent = META[view].desc;
+    document.getElementById('meta-tags').innerHTML = META[view].tags.map(t => `<span class="tag">${t}</span>`).join('');
+  });
+});
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function c1SelectNav(btn, label) {
+  document.querySelectorAll('.c1-nav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('c1-heading').textContent = label;
+  toast('Navigated to ' + label);
+}
+
+function c1Inspect(row, id, sev, body, fix) {
+  document.querySelectorAll('.c1-row').forEach(r => r.classList.remove('selected'));
+  row.classList.add('selected');
+  document.getElementById('c1-insp-id').textContent = id;
+  const pill = document.getElementById('c1-insp-sev');
+  pill.textContent = sev;
+  pill.className = 'pill ' + (sev === 'Critical' ? 'pill-err' : sev === 'High' ? 'pill-warn' : 'pill-info');
+  document.getElementById('c1-insp-body').textContent = body;
+  document.getElementById('c1-insp-fix').textContent = fix;
+}
+
+function c2Select(item, title, sub) {
+  document.querySelectorAll('.c2-item').forEach(i => i.classList.remove('active'));
+  item.classList.add('active');
+  document.getElementById('c2-title').textContent = title;
+  document.getElementById('c2-sub').textContent = sub;
+}
+
+function c2Tab(btn, id) {
+  document.querySelectorAll('.c2-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['rca','timeline','logs','metrics'].forEach(k => {
+    document.getElementById('c2-panel-' + k).style.display = (k === id) ? 'block' : 'none';
+  });
+}
+
+function c3Pick(name, status, addr, desc) {
+  document.getElementById('c3-name').textContent = name;
+  const el = document.getElementById('c3-status');
+  el.textContent = status;
+  el.className = 'pill ' + (status.includes('Slow') || status.includes('Timeout') ? 'pill-warn' : 'pill-ok');
+  document.getElementById('c3-addr').textContent = addr;
+  document.getElementById('c3-desc').textContent = desc;
+}
+
+function c4Nav(btn) {
+  document.querySelectorAll('.c4-rail-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  toast('Switched console section: ' + btn.textContent);
+}
+
+let c4Kind = 'all';
+let c4Query = '';
+function c4ApplyFilter() {
+  document.querySelectorAll('#c4-table tbody tr').forEach(tr => {
+    const okKind = c4Kind === 'all' || tr.dataset.kind === c4Kind;
+    const okQ = !c4Query || tr.textContent.toLowerCase().includes(c4Query);
+    tr.style.display = (okKind && okQ) ? '' : 'none';
+  });
+}
+function c4Chip(btn, kind) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  c4Kind = kind;
+  c4ApplyFilter();
+}
+function c4Filter(val) {
+  c4Query = val.trim().toLowerCase();
+  c4ApplyFilter();
+}
+function c4Row(tr, name, kind, ns, status, restarts, note) {
+  document.querySelectorAll('#c4-table tbody tr').forEach(r => r.classList.remove('selected'));
+  tr.classList.add('selected');
+  document.getElementById('c4-r-name').textContent = name;
+  document.getElementById('c4-r-meta').textContent = kind + ' · ' + ns;
+  document.getElementById('c4-r-status').textContent = status;
+  document.getElementById('c4-r-restarts').textContent = restarts;
+  document.getElementById('c4-r-note').textContent = note;
+}
+</script>
+</body>
+</html>

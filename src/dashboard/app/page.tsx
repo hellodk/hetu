@@ -20,6 +20,7 @@ import { NamespacesTable, NamespaceStats } from '@/components/NamespacesTable'
 import { DiagnosticPanel } from '@/components/DiagnosticPanel'
 import { ScoreBreakdown } from '@/components/ScoreBreakdown'
 import { MockWatermark } from '@/components/MockWatermark'
+import { SignalTimeline, TimelineIncident } from '@/components/SignalTimeline'
 import { BASE_PATH } from '@/lib/api'
 
 // Types
@@ -268,7 +269,25 @@ export default function Dashboard() {
   const [breakdownExpanded, setBreakdownExpanded] = useState(false)
   const [focusDimension, setFocusDimension] = useState<string | null>(null)
   const [activeTab, _setActiveTab] = useState<TabId>('overview')
+  const [overviewMode, setOverviewMode] = useState<'timeline' | 'classic'>('timeline')
+  const [liveIncidents, setLiveIncidents] = useState<TimelineIncident[]>([])
+  const [liveErrorCount, setLiveErrorCount] = useState<number>(0)
   const [toasts, setToasts] = useState<Toast[]>([])
+
+  useEffect(() => {
+    fetch(`${BASE_PATH}/api/v1/incidents`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data?.incidents)) setLiveIncidents(data.incidents)
+      })
+      .catch(() => {})
+    fetch(`${BASE_PATH}/api/v1/errors/groups?limit=100`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data?.groups)) setLiveErrorCount(data.groups.length)
+      })
+      .catch(() => {})
+  }, [])
 
   // Tab routing
   useEffect(() => {
@@ -602,6 +621,53 @@ export default function Dashboard() {
 
       {/* Main Content */}
       <main id="main-content" className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6" ref={mainContentRef}>
+        <div className="flex items-center justify-end gap-2 mb-4">
+          <div className="inline-flex rounded-lg border border-cluster-border bg-cluster-card p-1" role="group" aria-label="Overview layout mode">
+            <button
+              type="button"
+              onClick={() => setOverviewMode('timeline')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                overviewMode === 'timeline'
+                  ? 'bg-[rgb(var(--accent))] text-white'
+                  : 'text-cluster-muted hover:text-cluster-text'
+              }`}
+            >
+              Signal Timeline
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverviewMode('classic')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                overviewMode === 'classic'
+                  ? 'bg-[rgb(var(--accent))] text-white'
+                  : 'text-cluster-muted hover:text-cluster-text'
+              }`}
+            >
+              Full Dashboard
+            </button>
+          </div>
+        </div>
+
+        {overviewMode === 'timeline' ? (
+          <SignalTimeline
+            status={{
+              clusterId: displayReport.clusterId,
+              overallScore: displayReport.scores?.overall ?? null,
+              healthyPods: displayReport.summary?.healthyPods,
+              totalPods: displayReport.summary?.totalPods,
+              collectorReachable: displayReport.status?.collector?.reachable,
+              llmReachable: displayReport.status?.llm?.reachable,
+              llmEndpoint: displayReport.status?.llm?.endpoint,
+              lastAnalysisAt: displayReport.status?.lastAnalysisAt,
+              state: displayReport.status?.state,
+            }}
+            issues={displayReport.topIssues ?? []}
+            incidents={liveIncidents}
+            recommendations={displayReport.recommendations ?? []}
+            errorCount={liveErrorCount}
+          />
+        ) : (
+        <>
         {/*
           Score cards OR diagnostic panel.
 
@@ -729,6 +795,8 @@ export default function Dashboard() {
             <AIInsightFeed />
           </aside>
         </div>
+        </>
+        )}
       </main>
 
       {/* Footer */}
