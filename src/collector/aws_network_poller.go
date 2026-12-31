@@ -15,6 +15,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/rs/zerolog/log"
@@ -36,30 +37,39 @@ type s3FlowAPI interface {
 	GetObject(ctx context.Context, params *s3.GetObjectInput, optFns ...func(*s3.Options)) (*s3.GetObjectOutput, error)
 }
 
+type cloudTrailLookupAPI interface {
+	LookupEvents(ctx context.Context, params *cloudtrail.LookupEventsInput, optFns ...func(*cloudtrail.Options)) (*cloudtrail.LookupEventsOutput, error)
+}
+
 // awsNetworkPoller polls VPC Flow Logs (CloudWatch Logs / S3) and CloudTrail
-// logs (S3) and forwards batches to the analyzer's bounded ingest endpoints.
+// logs (S3 / LookupEvents API) and forwards batches to the analyzer's bounded
+// ingest endpoints.
 type awsNetworkPoller struct {
 	analyzerURL string
 	token       string
 	httpClient  *http.Client
 
-	cwClient cwLogsFilterAPI
-	s3Client s3FlowAPI
+	cwClient    cwLogsFilterAPI
+	s3Client    s3FlowAPI
+	trailClient cloudTrailLookupAPI
 
-	mu            sync.Mutex
-	cwStartTimeMs int64
-	seenS3Keys    map[string]struct{}
+	mu                sync.Mutex
+	cwStartTimeMs     int64
+	trailStartTimeUTC time.Time
+	seenS3Keys        map[string]struct{}
 }
 
 func newAWSNetworkPoller(analyzerURL, token string, cwClient cwLogsFilterAPI, s3Client s3FlowAPI) *awsNetworkPoller {
+	now := time.Now().UTC()
 	return &awsNetworkPoller{
-		analyzerURL:   strings.TrimRight(strings.TrimSpace(analyzerURL), "/"),
-		token:         strings.TrimSpace(token),
-		httpClient:    &http.Client{Timeout: 15 * time.Second},
-		cwClient:      cwClient,
-		s3Client:      s3Client,
-		cwStartTimeMs: time.Now().Add(-5 * time.Minute).UnixMilli(),
-		seenS3Keys:    make(map[string]struct{}),
+		analyzerURL:       strings.TrimRight(strings.TrimSpace(analyzerURL), "/"),
+		token:             strings.TrimSpace(token),
+		httpClient:        &http.Client{Timeout: 15 * time.Second},
+		cwClient:          cwClient,
+		s3Client:          s3Client,
+		cwStartTimeMs:     now.Add(-5 * time.Minute).UnixMilli(),
+		trailStartTimeUTC: now.Add(-5 * time.Minute),
+		seenS3Keys:        make(map[string]struct{}),
 	}
 }
 
@@ -69,8 +79,9 @@ func (c *Collector) startAWSNetworkPollers(ctx context.Context) {
 	flowPrefix := strings.TrimSpace(os.Getenv("VPC_FLOW_LOGS_S3_PREFIX"))
 	trailBucket := strings.TrimSpace(os.Getenv("CLOUDTRAIL_S3_BUCKET"))
 	trailPrefix := strings.TrimSpace(os.Getenv("CLOUDTRAIL_S3_PREFIX"))
+	trailLookupEnabled := strings.EqualFold(strings.TrimSpace(os.Getenv("CLOUDTRAIL_LOOKUP_ENABLED")), "true")
 
-	if cwGroup == "" && flowBucket == "" && trailBucket == "" {
+	if cwGroup == "" && flowBucket == "" && trailBucket == "" && !trailLookupEnabled {
 		return
 	}
 
@@ -94,11 +105,15 @@ func (c *Collector) startAWSNetworkPollers(ctx context.Context) {
 	}
 
 	poller := newAWSNetworkPoller(analyzerURL, token, cwClient, s3Client)
+	if trailLookupEnabled {
+		poller.trailClient = cloudtrail.NewFromConfig(cfg)
+	}
 	log.Info().
 		Str("analyzer", analyzerURL).
 		Str("cwGroup", cwGroup).
 		Str("flowBucket", flowBucket).
 		Str("trailBucket", trailBucket).
+		Bool("trailLookup", trailLookupEnabled).
 		Dur("interval", interval).
 		Msg("aws poller: live VPC Flow Logs / CloudTrail pollers enabled")
 
@@ -120,6 +135,11 @@ func (c *Collector) startAWSNetworkPollers(ctx context.Context) {
 			if trailBucket != "" {
 				if _, err := poller.pollCloudTrailS3(ctx, trailBucket, trailPrefix); err != nil {
 					log.Warn().Err(err).Str("bucket", trailBucket).Msg("aws poller: S3 CloudTrail poll failed")
+				}
+			}
+			if trailLookupEnabled {
+				if _, err := poller.pollCloudTrailLookupEvents(ctx); err != nil {
+					log.Warn().Err(err).Msg("aws poller: CloudTrail LookupEvents poll failed")
 				}
 			}
 		}
@@ -356,6 +376,61 @@ func (p *awsNetworkPoller) pollCloudTrailS3(ctx context.Context, bucket, prefix 
 			}
 			totalForwarded += len(batch)
 		}
+	}
+	return totalForwarded, nil
+}
+
+func (p *awsNetworkPoller) pollCloudTrailLookupEvents(ctx context.Context) (int, error) {
+	p.mu.Lock()
+	startTime := p.trailStartTimeUTC
+	p.mu.Unlock()
+
+	var nextToken *string
+	maxTime := startTime
+	records := make([]json.RawMessage, 0, 50)
+	totalForwarded := 0
+
+	for {
+		out, err := p.trailClient.LookupEvents(ctx, &cloudtrail.LookupEventsInput{
+			StartTime:  aws.Time(startTime),
+			MaxResults: aws.Int32(50),
+			NextToken:  nextToken,
+		})
+		if err != nil {
+			return totalForwarded, err
+		}
+		for _, ev := range out.Events {
+			if ev.EventTime != nil && ev.EventTime.After(maxTime) {
+				maxTime = *ev.EventTime
+			}
+			if ev.CloudTrailEvent != nil && json.Valid([]byte(*ev.CloudTrailEvent)) {
+				records = append(records, json.RawMessage(*ev.CloudTrailEvent))
+			}
+			if len(records) >= maxPollerBatchLines {
+				if err := p.postJSON(ctx, "/api/v1/aws/cloudtrail/ingest", map[string]any{"records": records}); err != nil {
+					return totalForwarded, err
+				}
+				totalForwarded += len(records)
+				records = records[:0]
+			}
+		}
+		if out.NextToken == nil || *out.NextToken == "" || (nextToken != nil && *out.NextToken == *nextToken) {
+			break
+		}
+		nextToken = out.NextToken
+	}
+
+	if len(records) > 0 {
+		if err := p.postJSON(ctx, "/api/v1/aws/cloudtrail/ingest", map[string]any{"records": records}); err != nil {
+			return totalForwarded, err
+		}
+		totalForwarded += len(records)
+	}
+
+	if maxTime.After(startTime) {
+		p.mu.Lock()
+		p.trailStartTimeUTC = maxTime.Add(time.Second)
+		p.mu.Unlock()
 	}
 	return totalForwarded, nil
 }

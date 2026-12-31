@@ -9,8 +9,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/cloudtrail"
+	cttypes "github.com/aws/aws-sdk-go-v2/service/cloudtrail/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -136,5 +139,45 @@ func TestAWSNetworkPoller_S3FlowLogsAndCloudTrail(t *testing.T) {
 	}
 	if len(paths) != 2 || paths[0] != "/api/v1/aws/flowlogs/ingest" || paths[1] != "/api/v1/aws/cloudtrail/ingest" {
 		t.Fatalf("unexpected ingest paths: %v", paths)
+	}
+}
+
+type fakeCloudTrailLookup struct {
+	out *cloudtrail.LookupEventsOutput
+}
+
+func (f *fakeCloudTrailLookup) LookupEvents(_ context.Context, _ *cloudtrail.LookupEventsInput, _ ...func(*cloudtrail.Options)) (*cloudtrail.LookupEventsOutput, error) {
+	return f.out, nil
+}
+
+func TestAWSNetworkPoller_CloudTrailLookupEvents(t *testing.T) {
+	var gotPath string
+	var got struct {
+		Records []json.RawMessage `json:"records"`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	evTime := time.Date(2026, 1, 15, 12, 5, 0, 0, time.UTC)
+	evJSON := `{"eventTime":"2026-01-15T12:05:00Z","eventSource":"iam.amazonaws.com","eventName":"CreateRole","awsRegion":"us-east-1"}`
+	p := newAWSNetworkPoller(srv.URL, "", nil, nil)
+	p.trailClient = &fakeCloudTrailLookup{
+		out: &cloudtrail.LookupEventsOutput{
+			Events: []cttypes.Event{
+				{EventTime: &evTime, CloudTrailEvent: aws.String(evJSON)},
+			},
+		},
+	}
+
+	n, err := p.pollCloudTrailLookupEvents(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if n != 1 || len(got.Records) != 1 || gotPath != "/api/v1/aws/cloudtrail/ingest" {
+		t.Fatalf("expected 1 CloudTrail LookupEvents record to /api/v1/aws/cloudtrail/ingest, got n=%d len=%d path=%q", n, len(got.Records), gotPath)
 	}
 }
