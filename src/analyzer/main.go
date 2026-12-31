@@ -161,6 +161,7 @@ type Analyzer struct {
 	pgPersister    *PGPersister
 	chAnalytics    *ClickHouseAnalytics
 	awsNetwork     *AWSNetworkAnalyzer
+	multiCluster   *MultiClusterRegistry
 	alertDispatch  *AlertDispatcher
 	awsCorrelation *AWSCorrelationService
 
@@ -2079,6 +2080,9 @@ func (a *Analyzer) serveAPI() {
 	if a.awsNetwork != nil {
 		a.awsNetwork.RegisterRoutes(mux)
 	}
+	if a.multiCluster != nil {
+		a.multiCluster.RegisterRoutes(mux)
+	}
 
 	// v7 Phase 10: Pod health routes
 	if a.podHealthScanner != nil {
@@ -3197,6 +3201,7 @@ func main() {
 	analyzer.pgPersister = OpenPGPersisterFromEnv(ctx)
 	analyzer.chAnalytics = OpenClickHouseAnalyticsFromEnv(ctx)
 	analyzer.awsNetwork = NewAWSNetworkAnalyzer(5000)
+	analyzer.multiCluster = NewMultiClusterRegistry(maxRegisteredClusters)
 	if analyzer.pgPersister != nil {
 		analyzer.pgPersister.RestoreAll(ctx, analyzer)
 		analyzer.pgPersister.StartLoop(ctx, analyzer)
