@@ -16,6 +16,12 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      e2e_base_url:
+        description: 'Optional live Hetu base URL for Playwright E2E'
+        required: false
+        type: string
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -96,3 +102,29 @@ jobs:
           EXTRA_IMAGE_TAGS: ${{ github.ref == 'refs/heads/main' && 'latest' || '' }}
           PUSH_IMAGES: 'true'
         run: scripts/ci build image
+
+  playwright-e2e:
+    if: github.event_name == 'workflow_dispatch' && inputs.e2e_base_url != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dashboard dependencies and Playwright Chromium
+        run: |
+          cd src/dashboard
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        env:
+          BASE_URL: ${{ inputs.e2e_base_url }}
+        run: |
+          cd src/dashboard
+          pnpm exec playwright test

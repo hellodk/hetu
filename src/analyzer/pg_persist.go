@@ -26,15 +26,23 @@ type PGPersister struct {
 }
 
 // OpenPGPersisterFromEnv connects to DATABASE_URL when set.
-// Returns nil (no-op) when DATABASE_URL is empty.
+// When POSTGRES_REQUIRED=true, missing/unreachable Postgres fails fast.
+// Otherwise returns nil (no-op) and logs a warning.
 func OpenPGPersisterFromEnv(ctx context.Context) *PGPersister {
+	required := os.Getenv("POSTGRES_REQUIRED") == "true"
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
+		if required {
+			log.Fatal().Msg("POSTGRES_REQUIRED=true but DATABASE_URL is not set")
+		}
 		log.Info().Msg("DATABASE_URL not set; analyzer state will be in-memory only")
 		return nil
 	}
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
+		if required {
+			log.Fatal().Err(err).Msg("POSTGRES_REQUIRED=true: failed to open postgres driver")
+		}
 		log.Warn().Err(err).Msg("postgres: failed to open driver")
 		return nil
 	}
@@ -45,8 +53,11 @@ func OpenPGPersisterFromEnv(ctx context.Context) *PGPersister {
 	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if err := db.PingContext(pingCtx); err != nil {
-		log.Warn().Err(err).Msg("postgres: ping failed; continuing without persistence")
 		_ = db.Close()
+		if required {
+			log.Fatal().Err(err).Msg("POSTGRES_REQUIRED=true: postgres ping failed")
+		}
+		log.Warn().Err(err).Msg("postgres: ping failed; continuing without persistence")
 		return nil
 	}
 
